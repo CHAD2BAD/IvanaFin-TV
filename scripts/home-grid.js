@@ -513,6 +513,13 @@
     // library tiles - swapping it on the way back showed it black for a moment
     if (wasShown) {
       if (window.IvfTileBackdrops) window.IvfTileBackdrops.advance(); // the library tiles too
+      // ...and copy them into our tiles now, while Home is out of sight (copied only when Home showed
+      // again, every tile swapped picture a second after coming back - user 2026-11-28)
+      var cs = webLibraryCards();
+      Array.prototype.forEach.call(root.querySelectorAll('.ivf-sh-tile[data-id]'), function (t) {
+        var c = cs.filter(function (x) { return x.getAttribute('data-id') === t.getAttribute('data-id'); })[0];
+        if (c) setTilePicture(t, cardBackdrop(c));
+      });
       nextGamesPicture();
       var games = root.querySelector('.ivf-sh-tile[data-act="games"]');
       if (games) setTilePicture(games, gamesUrl);

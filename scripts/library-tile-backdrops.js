@@ -131,16 +131,21 @@
     nameEl.appendChild(span);
     box.appendChild(layer);
 
-    var ready = next[libId] || (stored[libId] ? { url: stored[libId] } : null);
-    delete next[libId];
-    delete stored[libId];
+    // Jellyfin rebuilt its (hidden) Home cards: keep the picture this tile is already showing - taking the
+    // next one here made every Home tile swap a second after coming back (user 2026-11-28)
+    var ready = current[libId] ? { url: current[libId] } : null;
+    if (!ready) {
+      ready = next[libId] || (stored[libId] ? { url: stored[libId] } : null);
+      delete next[libId];
+      delete stored[libId];
+    }
     var shown = ready ? Promise.resolve(ready.url) : pickFor(libId);
     shown.then(function (url) {
       // no backdrops: keep the library's own picture, and remember so the watcher doesn't re-add the layer in a loop
       if (!url) { noPics[libId] = true; layer.remove(); return; }
       current[libId] = url;
       show(layer, url);
-      preload(libId); // next visit's picture, loaded in the background
+      if (!next[libId]) preload(libId); // next visit's picture, loaded in the background
     }).catch(function () { noPics[libId] = true; layer.remove(); });
   }
 

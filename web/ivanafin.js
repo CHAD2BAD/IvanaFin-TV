@@ -1989,6 +1989,13 @@ window.IvfWebLoaded = true;
     // library tiles - swapping it on the way back showed it black for a moment
     if (wasShown) {
       if (window.IvfTileBackdrops) window.IvfTileBackdrops.advance(); // the library tiles too
+      // ...and copy them into our tiles now, while Home is out of sight (copied only when Home showed
+      // again, every tile swapped picture a second after coming back - user 2026-11-28)
+      var cs = webLibraryCards();
+      Array.prototype.forEach.call(root.querySelectorAll('.ivf-sh-tile[data-id]'), function (t) {
+        var c = cs.filter(function (x) { return x.getAttribute('data-id') === t.getAttribute('data-id'); })[0];
+        if (c) setTilePicture(t, cardBackdrop(c));
+      });
       nextGamesPicture();
       var games = root.querySelector('.ivf-sh-tile[data-act="games"]');
       if (games) setTilePicture(games, gamesUrl);
@@ -2715,16 +2722,21 @@ window.IvfWebLoaded = true;
     nameEl.appendChild(span);
     box.appendChild(layer);
 
-    var ready = next[libId] || (stored[libId] ? { url: stored[libId] } : null);
-    delete next[libId];
-    delete stored[libId];
+    // Jellyfin rebuilt its (hidden) Home cards: keep the picture this tile is already showing - taking the
+    // next one here made every Home tile swap a second after coming back (user 2026-11-28)
+    var ready = current[libId] ? { url: current[libId] } : null;
+    if (!ready) {
+      ready = next[libId] || (stored[libId] ? { url: stored[libId] } : null);
+      delete next[libId];
+      delete stored[libId];
+    }
     var shown = ready ? Promise.resolve(ready.url) : pickFor(libId);
     shown.then(function (url) {
       // no backdrops: keep the library's own picture, and remember so the watcher doesn't re-add the layer in a loop
       if (!url) { noPics[libId] = true; layer.remove(); return; }
       current[libId] = url;
       show(layer, url);
-      preload(libId); // next visit's picture, loaded in the background
+      if (!next[libId]) preload(libId); // next visit's picture, loaded in the background
     }).catch(function () { noPics[libId] = true; layer.remove(); });
   }
 
