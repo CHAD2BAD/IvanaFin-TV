@@ -343,8 +343,20 @@
     try { return !TV && window.matchMedia('(max-width:760px) and (orientation:portrait), (max-height:500px) and (orientation:landscape)').matches; } catch (e) { return false; }
   }
   // Discover needs Jellyfin Enhanced (+ Seerr) on the server
-  function hasDiscover() { return !!window.JellyfinEnhanced; }
+  // (instant start: the saved Home had Discover - keep the button while Enhanced is still loading, for up
+  // to 20 s, instead of redrawing Home without it and again with it)
+  var snapDsc = 0;
+  function hasDiscover() { return !!window.JellyfinEnhanced || (snapDsc && Date.now() - snapDsc < 20000); }
 
+  function ensureRoot() {
+    if (root) return;
+    addStyle();
+    root = document.createElement('div');
+    root.id = 'ivf-shome';
+    root.className = 'ivf-hidden';
+    document.documentElement.appendChild(root); // outside <body>, which the app rebuilds
+    root.addEventListener('click', onClick);
+  }
   function build() {
     var cards = webLibraryCards();
     if (!cards.length) return false;
@@ -354,14 +366,7 @@
     // (no Discover tile any more: its trending pictures aren't fetched)
     var sig = cards.map(function (c) { return c.getAttribute('data-id') + ':' + cardName(c); }).join(',') +
       '|' + (cfg.picks || []).join(',') + (cfg.games ? '|games' : '') + (dsc ? '|dsc' : '') + (isPhone() ? '|phone' : '');
-    if (!root) {
-      addStyle();
-      root = document.createElement('div');
-      root.id = 'ivf-shome';
-      root.className = 'ivf-hidden';
-      document.documentElement.appendChild(root); // outside <body>, which the app rebuilds
-      root.addEventListener('click', onClick);
-    }
+    ensureRoot();
     if (sig !== built) {
       built = sig;
       var order = homeOrder(cards, cfg);
@@ -392,12 +397,16 @@
       root.querySelectorAll('.ivf-sh-tile[data-card]').forEach(function (t) { t.querySelector('.ivf-sh-name').textContent = cardName(cards[+t.getAttribute('data-card')]); });
     }
     // Pictures: the same random backdrops the web tiles picked (they change every visit)
+    // (only tiles without one while Home is on screen - a picture never changes in front of the user;
+    // the next ones go in when Home is left, see hide())
+    var onScreen = !root.classList.contains('ivf-hidden');
     root.querySelectorAll('.ivf-sh-tile[data-card]').forEach(function (t) {
+      if (onScreen && t.querySelector('.ivf-sh-img').getAttribute('data-url')) return;
       var c = cards[+t.getAttribute('data-card')];
       setTilePicture(t, c && cardBackdrop(c));
     });
     var games = root.querySelector('.ivf-sh-tile[data-act="games"]');
-    if (games) setTilePicture(games, gamesUrl);
+    if (games && !(onScreen && games.querySelector('.ivf-sh-img').getAttribute('data-url'))) setTilePicture(games, gamesUrl);
     fitNamesSoon();
     return true;
   }
@@ -488,6 +497,7 @@
       if (games) setTilePicture(games, gamesUrl);
     }
     fitNamesSoon();
+    saveSnap();
     // TV: something must always be selected for the remote. Web: only for someone using the keyboard
     // (round 7: Back to Home always started again on Movies) - mouse users get nothing preselected
     if ((TV || kbUser) && (wasHidden || !root.contains(document.activeElement))) {
@@ -525,8 +535,42 @@
       nextGamesPicture();
       var games = root.querySelector('.ivf-sh-tile[data-act="games"]');
       if (games) setTilePicture(games, gamesUrl);
+      saveSnap(); // the next start shows these pictures
     }
   }
+
+  // ---- instant start (TV, user 2026-11-28) -------------------------------------------------------------
+  // Our Home could only be drawn once Jellyfin's own Home had listed the libraries (its menu showed first,
+  // then ~1.5 s of black). Now the last Home drawn (tiles, names, pictures) is kept and shown the moment
+  // the app starts; the real list replaces it only if something changed (same signature = untouched).
+  var SNAP_KEY = 'ivf-shome-snap';
+  function saveSnap() {
+    if (!TV || !root || !built || !root.querySelector('.ivf-sh-tile')) return;
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify({ sig: built, html: root.innerHTML })); } catch (e) {}
+  }
+  function showSnap() {
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) {}
+    if (!snap || !snap.html || !snap.sig) return;
+    ensureRoot();
+    root.innerHTML = snap.html;
+    built = snap.sig;
+    if (snap.sig.indexOf('|dsc') >= 0) snapDsc = Date.now();
+    var g = root.querySelector('.ivf-sh-tile[data-act="games"] .ivf-sh-img');
+    if (g && g.getAttribute('data-url')) gamesUrl = g.getAttribute('data-url'); // (else it swapped at once)
+    show();
+  }
+
+  // Jellyfin's own Home (hidden under ours) selects its first card when it finishes loading - with the
+  // instant start that happens seconds after our Home is up: put the selection straight back where it was
+  var lastOwn = null;
+  document.addEventListener('focusin', function (e) {
+    if (!root || root.classList.contains('ivf-hidden')) return;
+    if (root.contains(e.target)) { lastOwn = e.target; return; }
+    if (!onHomeRoute() || mode !== 'home' || !e.target.closest || !e.target.closest('#indexPage, .skinHeader')) return;
+    var back = lastOwn && root.contains(lastOwn) ? lastOwn : null;
+    if (back) back.focus(); else focusStart();
+  }, true);
 
   // After pressing a tile/button, keep our Home on screen until the next page is really showing
   // (otherwise the web's own Home flashes up for a moment)
@@ -537,7 +581,11 @@
   }
 
   function update() {
-    if (typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId || !ApiClient.getCurrentUserId()) return;
+    if (typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId || !ApiClient.getCurrentUserId()) {
+      // (instant start: the saved Home is up but the app went to sign-in / server choice instead)
+      if (root && !onHomeRoute() && !root.classList.contains('ivf-hidden')) { document.documentElement.classList.remove('ivf-shome-wait'); hide(); }
+      return;
+    }
     if (onHomeRoute() && mode === 'home') {
       // Show our Home straight away (last drawn tiles) - the web's Home underneath may still be
       // rebuilding after Back; tiles/pictures refresh as soon as its cards are there
@@ -575,10 +623,15 @@
       try { sessionStorage.setItem(LAST_KEY, btn.getAttribute('data-idx')); } catch (err) {}
       if (btn.getAttribute('data-act') === 'discover') { openDiscover(0); return; } // Back returns to this tile
       if (btn.getAttribute('data-act') === 'games') { openGames(); return; }
-      var card = webLibraryCards().filter(function (c) { return c.getAttribute('data-id') === btn.getAttribute('data-id'); })[0];
-      var action = card && (card.querySelector('.itemAction') || card);
-      leave();
-      if (action) action.click(); // the web's own navigation to that library
+      var want = btn.getAttribute('data-id'), tries = 0;
+      (function openLib() {
+        var card = webLibraryCards().filter(function (c) { return c.getAttribute('data-id') === want; })[0];
+        var action = card && (card.querySelector('.itemAction') || card);
+        // (instant start: pressed before Jellyfin's own Home is there - open it as soon as it is)
+        if (!action) { if (++tries < 80 && onHomeRoute()) setTimeout(openLib, 100); return; }
+        leave();
+        action.click(); // the web's own navigation to that library
+      })();
       return;
     }
     var act = btn.getAttribute('data-act');
@@ -796,12 +849,13 @@
   // TV app start: our tiles can only be drawn once Jellyfin's own Home has listed the libraries, so its
   // Home showed for ~1.5 s first (user 2026-11-28). Keep it (and its header) out of sight until then -
   // opacity, not visibility: a hidden page that holds focus loses it. Safety: never longer than 10 s.
+  var reopen = false;
+  try { reopen = sessionStorage.getItem(DISCOVER_OPEN_KEY) === '1'; } catch (x) {}
   if (TV && onHomeRoute()) {
     document.documentElement.classList.add('ivf-shome-wait');
     setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, 10000);
+    if (!reopen) showSnap();
   }
-  var reopen = false;
-  try { reopen = sessionStorage.getItem(DISCOVER_OPEN_KEY) === '1'; } catch (x) {}
   if (reopen && onHomeRoute()) { document.documentElement.classList.add('ivf-discover-wait'); setMode('discover'); hide(); openDiscover(0); }
   else if (reopen) setMode('home');
   // title pages (film / show / person): html.ivf-detail-on
