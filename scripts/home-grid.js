@@ -104,6 +104,7 @@
       // Reopening Discover after a refresh: keep the web's own Home out of sight (black) until
       // Discover is really showing - otherwise it flashes up while Enhanced adds its tab
       'html.ivf-discover-wait #indexPage{visibility:hidden !important}',
+      'html.ivf-shome-wait #indexPage,html.ivf-shome-wait .skinHeader{opacity:0 !important}',
       // Samsung: no blur effects anywhere (frosted glass is very slow on the TV). The pause screen's
       // 50px blur becomes a plain dark tint; other blurred panels already have dark backgrounds.
       TV ? 'html *:not(#ivf-x),html *:not(#ivf-x)::before,html *:not(#ivf-x)::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}' +
@@ -477,6 +478,7 @@
     var wasHidden = root.classList.contains('ivf-hidden');
     root.classList.remove('ivf-hidden');
     document.documentElement.classList.add('ivf-shome-on');
+    document.documentElement.classList.remove('ivf-shome-wait');
     placeBelowHeader();
     if (!TV) { setTimeout(placeBelowHeader, 300); setTimeout(placeBelowHeader, 1200); } // (the bar can arrive late on a fresh load)
     if (wasHidden) {
@@ -552,6 +554,7 @@
     // a page other than Home is showing: Discover goes too (round-4 beta: the avatar's Settings link
     // changes page with pushState, no hashchange - Settings showed over Discover's TV Shows grid)
     if (!onHomeRoute() && mode === 'discover') setMode('home');
+    document.documentElement.classList.remove('ivf-shome-wait');
     hide();
   }
   function leave() {
@@ -790,6 +793,13 @@
   // Page refreshed while Discover was showing (same tab): go straight back to Discover.
   // Styles now, not only when the grid is built: Discover's "no backdrop" rule is in them.
   addStyle();
+  // TV app start: our tiles can only be drawn once Jellyfin's own Home has listed the libraries, so its
+  // Home showed for ~1.5 s first (user 2026-11-28). Keep it (and its header) out of sight until then -
+  // opacity, not visibility: a hidden page that holds focus loses it. Safety: never longer than 10 s.
+  if (TV && onHomeRoute()) {
+    document.documentElement.classList.add('ivf-shome-wait');
+    setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, 10000);
+  }
   var reopen = false;
   try { reopen = sessionStorage.getItem(DISCOVER_OPEN_KEY) === '1'; } catch (x) {}
   if (reopen && onHomeRoute()) { document.documentElement.classList.add('ivf-discover-wait'); setMode('discover'); hide(); openDiscover(0); }

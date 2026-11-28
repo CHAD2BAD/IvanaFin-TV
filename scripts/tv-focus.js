@@ -57,14 +57,14 @@
     });
     jeSeen = on;
 
-    // 3. web-only wording on Settings pages
-    Array.prototype.forEach.call(document.querySelectorAll('.fieldDescription'), function (d) {
+    // 3. web-only wording on Settings pages (only looked for on Settings pages)
+    if (/^#\/mypreferences/i.test(location.hash)) Array.prototype.forEach.call(document.querySelectorAll('.fieldDescription'), function (d) {
       if (d.__ivfTv || !/reloading the web client/i.test(d.textContent)) return;
       d.__ivfTv = true; d.style.display = 'none';
     });
 
     // 4. library Search box hint
-    var s = document.getElementById('searchTextInput');
+    var s = /^#\/search/.test(location.hash) && document.getElementById('searchTextInput');
     if (s && s.placeholder === 'Search') s.placeholder = 'Search films, shows, music and people';
   }
 })();

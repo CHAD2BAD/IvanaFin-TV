@@ -1580,6 +1580,7 @@ window.IvfWebLoaded = true;
       // Reopening Discover after a refresh: keep the web's own Home out of sight (black) until
       // Discover is really showing - otherwise it flashes up while Enhanced adds its tab
       'html.ivf-discover-wait #indexPage{visibility:hidden !important}',
+      'html.ivf-shome-wait #indexPage,html.ivf-shome-wait .skinHeader{opacity:0 !important}',
       // Samsung: no blur effects anywhere (frosted glass is very slow on the TV). The pause screen's
       // 50px blur becomes a plain dark tint; other blurred panels already have dark backgrounds.
       TV ? 'html *:not(#ivf-x),html *:not(#ivf-x)::before,html *:not(#ivf-x)::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}' +
@@ -1953,6 +1954,7 @@ window.IvfWebLoaded = true;
     var wasHidden = root.classList.contains('ivf-hidden');
     root.classList.remove('ivf-hidden');
     document.documentElement.classList.add('ivf-shome-on');
+    document.documentElement.classList.remove('ivf-shome-wait');
     placeBelowHeader();
     if (!TV) { setTimeout(placeBelowHeader, 300); setTimeout(placeBelowHeader, 1200); } // (the bar can arrive late on a fresh load)
     if (wasHidden) {
@@ -2028,6 +2030,7 @@ window.IvfWebLoaded = true;
     // a page other than Home is showing: Discover goes too (round-4 beta: the avatar's Settings link
     // changes page with pushState, no hashchange - Settings showed over Discover's TV Shows grid)
     if (!onHomeRoute() && mode === 'discover') setMode('home');
+    document.documentElement.classList.remove('ivf-shome-wait');
     hide();
   }
   function leave() {
@@ -2266,6 +2269,13 @@ window.IvfWebLoaded = true;
   // Page refreshed while Discover was showing (same tab): go straight back to Discover.
   // Styles now, not only when the grid is built: Discover's "no backdrop" rule is in them.
   addStyle();
+  // TV app start: our tiles can only be drawn once Jellyfin's own Home has listed the libraries, so its
+  // Home showed for ~1.5 s first (user 2026-11-28). Keep it (and its header) out of sight until then -
+  // opacity, not visibility: a hidden page that holds focus loses it. Safety: never longer than 10 s.
+  if (TV && onHomeRoute()) {
+    document.documentElement.classList.add('ivf-shome-wait');
+    setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, 10000);
+  }
   var reopen = false;
   try { reopen = sessionStorage.getItem(DISCOVER_OPEN_KEY) === '1'; } catch (x) {}
   if (reopen && onHomeRoute()) { document.documentElement.classList.add('ivf-discover-wait'); setMode('discover'); hide(); openDiscover(0); }
@@ -6137,12 +6147,12 @@ window.IvfWebLoaded = true;
   };
 
   // 4. logo at the top of the player
-  var playingId = null, logoDone = null;
+  var playingId = null, logoDone = null, logoEls = [];
   function d(n) { return "calc(var(--ivf-dp, 100vw / 960) * " + n + ")"; }
   function osdLogo() {
     var header = document.querySelector(".skinHeader.osdHeader");
     var old = document.querySelector(".ivf-osd-logo");
-    function dropOld() { Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.parentNode.removeChild(x); }); }
+    function dropOld() { logoEls.forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); }); logoEls = []; }
     if (!header) { // left the player: the normal header again
       if (old) dropOld();
       var t0 = document.querySelector(".skinHeader .pageTitle.ivf-logo-title");
@@ -6177,21 +6187,24 @@ window.IvfWebLoaded = true;
           sub.textContent = (se ? se + " \u00b7 " : "") + (item.Name || "");
           var r = img.getBoundingClientRect();
           sub.style.cssText = "position:fixed;top:" + Math.round(r.bottom + 6) + "px;left:" + Math.round(r.left) + "px;max-width:" + d(400) + ";font-size:" + d(14) + ";font-weight:500;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:1001;transition:opacity .3s";
-          document.body.appendChild(sub);
+          document.body.appendChild(sub); logoEls.push(sub);
           syncLogo();
         }
       };
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
       img.src = ApiClient.getScaledImageUrl(src.id, { type: "Logo", maxWidth: 600, tag: src.tag });
-      document.body.appendChild(img);
+      document.body.appendChild(img); logoEls.push(img);
       syncLogo();
     }, function () {});
   }
   // the logo shows and hides with the player header
+  // (runs on every class change in the page - nothing to do unless a logo is up: on the TV this used to
+  // search the whole page on every focus move, 2026-11-28)
   function syncLogo() {
+    if (!logoEls.length) return;
     var h = document.querySelector(".skinHeader.osdHeader");
     var op = h && !h.classList.contains("osdHeader-hidden") && !h.classList.contains("hide") ? "1" : "0";
-    Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.style.opacity = op; });
+    logoEls.forEach(function (x) { x.style.opacity = op; });
   }
   setInterval(osdLogo, 700);
   new MutationObserver(syncLogo).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
@@ -8599,14 +8612,14 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
     });
     jeSeen = on;
 
-    // 3. web-only wording on Settings pages
-    Array.prototype.forEach.call(document.querySelectorAll('.fieldDescription'), function (d) {
+    // 3. web-only wording on Settings pages (only looked for on Settings pages)
+    if (/^#\/mypreferences/i.test(location.hash)) Array.prototype.forEach.call(document.querySelectorAll('.fieldDescription'), function (d) {
       if (d.__ivfTv || !/reloading the web client/i.test(d.textContent)) return;
       d.__ivfTv = true; d.style.display = 'none';
     });
 
     // 4. library Search box hint
-    var s = document.getElementById('searchTextInput');
+    var s = /^#\/search/.test(location.hash) && document.getElementById('searchTextInput');
     if (s && s.placeholder === 'Search') s.placeholder = 'Search films, shows, music and people';
   }
 })();

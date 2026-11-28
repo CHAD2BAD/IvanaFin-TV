@@ -98,12 +98,12 @@
   };
 
   // 4. logo at the top of the player
-  var playingId = null, logoDone = null;
+  var playingId = null, logoDone = null, logoEls = [];
   function d(n) { return "calc(var(--ivf-dp, 100vw / 960) * " + n + ")"; }
   function osdLogo() {
     var header = document.querySelector(".skinHeader.osdHeader");
     var old = document.querySelector(".ivf-osd-logo");
-    function dropOld() { Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.parentNode.removeChild(x); }); }
+    function dropOld() { logoEls.forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); }); logoEls = []; }
     if (!header) { // left the player: the normal header again
       if (old) dropOld();
       var t0 = document.querySelector(".skinHeader .pageTitle.ivf-logo-title");
@@ -138,21 +138,24 @@
           sub.textContent = (se ? se + " \u00b7 " : "") + (item.Name || "");
           var r = img.getBoundingClientRect();
           sub.style.cssText = "position:fixed;top:" + Math.round(r.bottom + 6) + "px;left:" + Math.round(r.left) + "px;max-width:" + d(400) + ";font-size:" + d(14) + ";font-weight:500;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:1001;transition:opacity .3s";
-          document.body.appendChild(sub);
+          document.body.appendChild(sub); logoEls.push(sub);
           syncLogo();
         }
       };
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
       img.src = ApiClient.getScaledImageUrl(src.id, { type: "Logo", maxWidth: 600, tag: src.tag });
-      document.body.appendChild(img);
+      document.body.appendChild(img); logoEls.push(img);
       syncLogo();
     }, function () {});
   }
   // the logo shows and hides with the player header
+  // (runs on every class change in the page - nothing to do unless a logo is up: on the TV this used to
+  // search the whole page on every focus move, 2026-11-28)
   function syncLogo() {
+    if (!logoEls.length) return;
     var h = document.querySelector(".skinHeader.osdHeader");
     var op = h && !h.classList.contains("osdHeader-hidden") && !h.classList.contains("hide") ? "1" : "0";
-    Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.style.opacity = op; });
+    logoEls.forEach(function (x) { x.style.opacity = op; });
   }
   setInterval(osdLogo, 700);
   new MutationObserver(syncLogo).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
