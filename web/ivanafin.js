@@ -1215,6 +1215,12 @@ window.IvfWebLoaded = true;
     });
   }
   function nearest(from, dir) {
+    // Down from the search box: the first result (top left), not the one under the centred box (round 10)
+    if (dir === 'd' && from.matches && from.matches('.ivf-dsc-search input')) {
+      var tab = from.closest('.ivf-dsc-search').parentNode;
+      var firstRes = tab && Array.prototype.filter.call(tab.querySelectorAll('.ivf-dsc-card'), function (e) { return e.getClientRects().length; })[0];
+      if (firstRes) return firstRes;
+    }
     var a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var best = null, bestScore = Infinity;
     focusables().forEach(function (e) {
@@ -3020,7 +3026,7 @@ window.IvfWebLoaded = true;
 
   // A film's details fetched ahead (poster selected / OK pressed) and its backdrop downloaded at once,
   // so the page appears quickly. Reused for 15 s (resume positions etc. stay fresh after that).
-  var pre = null;
+  var pre = null, playedId = null;
   function film(id) {
     if (pre && pre.id === id && Date.now() - pre.t < 15000) return pre.p;
     var p = load(id).then(function (d) {
@@ -3194,6 +3200,9 @@ window.IvfWebLoaded = true;
 
   // ---- actions -------------------------------------------------------------------------------------
   function play(fromStart) {
+    // (round 10: the page drawn on Back from the player came from data fetched before playback = "Play"
+    // instead of "Resume"; never reuse it, and refresh again once the server has the stop position)
+    pre = null; if (cur) playedId = cur.id;
     var b = fromStart ? (stock('.btnReplay') || stock('.btnPlay')) : (stock('.btnResume') || stock('.btnPlay'));
     if (b) b.click();
   }
@@ -3395,8 +3404,8 @@ window.IvfWebLoaded = true;
   var lastPos = {}; // film id -> { row, last } (Back to a film returns to where you were)
   // only a Back (history step) returns to the old place; opening a film again from a library starts at
   // the top with Play selected (round-4 beta: it reopened scrolled down at Scenes / More Like This)
-  var cameBack = false;
-  window.addEventListener('popstate', function () { cameBack = true; }, true);
+  var cameBack = 0; // (time of the last history step: round 10, a stale one made a film opened from Search reopen halfway down)
+  window.addEventListener('popstate', function () { cameBack = Date.now(); }, true);
   function savePos() {
     if (!cur || !cur.rows) return;
     var sc = root && root.querySelector('.ivf-mv-scroll'), strips = root ? root.querySelectorAll('.ivf-mv-strip') : [];
@@ -3441,8 +3450,8 @@ window.IvfWebLoaded = true;
   function check() {
     if (typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId || !ApiClient.getCurrentUserId()) return;
     var id = detailId();
-    if (cameBack) backId = id; else if (id !== backId) backId = null;
-    cameBack = false;
+    if (cameBack && Date.now() - cameBack < 2000) backId = id; else if (id !== backId) backId = null;
+    cameBack = 0;
     if (!id) { hide(); return; }
     if (cur && cur.id === id) return;
     // film to film (More Like This): a film seen before replaces this one without hide(), so keep
@@ -3473,6 +3482,7 @@ window.IvfWebLoaded = true;
         if (sc && lp.top) { sc.scrollTop = lp.top; requestAnimationFrame(function () { sc.scrollTop = lp.top; }); }
       }
       keepFocus();
+      if (playedId === id) { playedId = null; setTimeout(function () { if (cur && cur.id === id) refresh(); }, 1500); }
     }, function () { if (t === token) hide(); });
   }
   // Jellyfin's own (hidden) page focuses its Play button when it appears: take the focus back
@@ -3742,7 +3752,9 @@ window.IvfWebLoaded = true;
       R + '.sc .c{flex:none;width:' + d(50) + ';height:' + d(50) + ';background:#333 center/cover no-repeat;display:flex;align-items:center;justify-content:center}',
       R + '.sc .c.liked{background:linear-gradient(135deg,#450af5,#c4efd9)}' + R + '.sc .c .material-icons{font-size:' + d(22) + '}',
       R + '.sc .n{min-width:0;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
-      R + '.sc.on .n{color:' + GREEN + '}',
+      // (round 10: the accent comes from the same cover as the card's own colour - the playing album's name
+      // vanished into its card. The moving bars say it's playing; the name stays white.)
+      R + '.sc.on .n{color:#fff}' + R + '.sc.on .eqb .eq i{background:#fff}',
       // rows of square cards
       R + '.row{position:relative;margin-top:' + d(22) + '}',
       R + '.row h2,' + R + '.lh{font-size:' + d(16) + ';font-weight:700;padding:0 ' + d(40) + ';margin-bottom:' + d(8) + '}',
@@ -3824,7 +3836,7 @@ window.IvfWebLoaded = true;
       R + '.tr .t{display:flex;align-items:center;gap:' + d(10) + ';font-variant-numeric:tabular-nums}',
       R + '.tr .ib{display:inline-flex;visibility:hidden;color:rgba(255,255,255,.7)}' + R + '.tr .ib .material-icons{font-size:' + d(16) + '}',
       R + '.tr .ib.on{visibility:visible;color:' + GREEN + '}',
-      R + '.tr.on .a{color:' + GREEN + '}',
+      R + '.tr.on .a{color:' + GREEN + '}' + R + '.tr.on:focus .a{color:#fff}', // (selected: white - accent on the light selection band was hard to read, round 10)
       R + '.tr.on .n .num{display:none}' + R + '.tr.on .n .eq{display:inline-flex}',
       R + '.disc{display:flex;align-items:center;gap:' + d(10) + ';height:' + d(34) + ';padding:' + d(8) + ' ' + d(10) + ' 0;font-size:' + d(12) + ';font-weight:700;color:rgba(255,255,255,.7)}',
       R + '.disc .material-icons{font-size:' + d(16) + '}',
@@ -3994,7 +4006,7 @@ window.IvfWebLoaded = true;
       R + '.top{transition:none}',
       // a song's "..." (Right from the row): shown on the selected row only. Hidden with opacity, not
       // visibility: Chrome blurs the row first, and a visibility:hidden button then refuses the focus
-      R + '.tr .tmore{visibility:visible;opacity:0}' + R + '.tr:focus .tmore,' + R + '.tr .tmore:focus{opacity:1}' + R + '.tr .tmore{width:' + d(28) + ';height:' + d(28) + ';align-items:center;justify-content:center;border-radius:50%}' + R + '.tr .tmore:focus{background:rgba(255,255,255,.25);color:#fff;box-shadow:none}',
+      R + '.tr .tmore{visibility:visible;opacity:0}' + R + '.tr:focus .tmore,' + R + '.tr .tmore:focus{opacity:1}' + R + '.tr .tmore{width:' + d(28) + ';height:' + d(28) + ';align-items:center;justify-content:center;border-radius:50%}' + R + '.tr .tmore:focus{background:rgba(255,255,255,.25);color:#fff;box-shadow:0 0 0 ' + d(2) + ' #fff}',
       R + '.tr:focus-within{background:rgba(255,255,255,.1)}'
     ]);
     else css = css.concat([
@@ -5050,6 +5062,11 @@ window.IvfWebLoaded = true;
   function back() {
     if (npOpen && np.classList.contains("ly")) { closeLyrics(); return true; } // lyrics first, then Now Playing
     if (npOpen) { closeNow(); return true; }
+    // TV Search: Back from a result goes up to the search box first (typed text still there, round 10)
+    if (TV && view && view.v === 'search') {
+      var sIn = page.querySelector('.sbox input'), sA = document.activeElement;
+      if (sIn && sA && sA !== sIn && page.contains(sA) && sIn.value) { focusEl(sIn); page.scrollTop = 0; return true; }
+    }
     if (stack.length) {
       var v = stack.pop();
       artEl.innerHTML = '';
@@ -5062,7 +5079,8 @@ window.IvfWebLoaded = true;
         if (v.v === 'home') fillAlbums(); // (the card to go back to may be one of the later albums)
         page.scrollTop = v.scroll || 0;
         var el = v.focusKey && page.querySelector('[data-k="' + v.focusKey + '"],[data-act="' + v.focusKey + '"],[data-lib="' + v.focusKey + '"],[data-id="' + v.focusKey + '"]');
-        if (TV) { if (el) focusEl(el, true); else focusDefault(); }
+        var nv = !el && v.navKey && topEl.querySelector('[data-nav="' + v.navKey + '"]');
+        if (TV) { if (el) focusEl(el, true); else if (nv) focusEl(nv); else focusDefault(); }
         if (v.v === 'home' && el && heroes[v.focusKey]) setHero(v.focusKey);
       });
       return true;
@@ -5697,7 +5715,8 @@ window.IvfWebLoaded = true;
       stack = [];
       if (to === 'home') go({ v: 'home' });
       else go({ v: to }, false);
-      if (to !== 'home') stack = [{ v: 'home' }];
+      // (round 10: Back from Search / Your Library selects that tab again, not the first shortcut)
+      if (to !== 'home') stack = [{ v: 'home', navKey: to }];
     });
     page.addEventListener('click', onPageClick);
     np.addEventListener('click', onNpClick);
@@ -6086,7 +6105,7 @@ window.IvfWebLoaded = true;
     var r = this._ivf, xhr = this;
     try {
       var pm = r && /\/Items\/([0-9a-f]{32})\/PlaybackInfo/i.exec(r.url);
-      if (pm) playingId = pm[1];
+      if (pm) { playingId = pm[1]; pendingPlay = Date.now(); }
       var m = r && r.async && r.method === 'POST' && /\/Items\/([0-9a-f]{32})\/PlaybackInfo/i.exec(r.url);
       if (m && !/[?&]AudioStreamIndex=\d/i.test(r.url) && window.ApiClient) {
         var data = body ? JSON.parse(body) : {};
@@ -6111,8 +6130,9 @@ window.IvfWebLoaded = true;
   function osdLogo() {
     var header = document.querySelector(".skinHeader.osdHeader");
     var old = document.querySelector(".ivf-osd-logo");
+    function dropOld() { Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.parentNode.removeChild(x); }); }
     if (!header) { // left the player: the normal header again
-      if (old) old.parentNode.removeChild(old);
+      if (old) dropOld();
       var t0 = document.querySelector(".skinHeader .pageTitle.ivf-logo-title");
       if (t0) { t0.classList.remove("ivf-logo-title"); t0.style.visibility = ""; }
       logoDone = null;
@@ -6120,7 +6140,7 @@ window.IvfWebLoaded = true;
     }
     if (!playingId || !window.ApiClient || logoDone === playingId) return;
     logoDone = playingId;
-    if (old) old.parentNode.removeChild(old);
+    dropOld();
     var id = playingId;
     ApiClient.getItem(ApiClient.getCurrentUserId(), id).then(function (item) {
       if (id !== playingId) return;
@@ -6135,7 +6155,20 @@ window.IvfWebLoaded = true;
       // fixed on the page, not inside the header (the header clips it on the web); fades with the header
       var top = title ? title.getBoundingClientRect().top : 0;
       img.style.cssText = "position:fixed;top:" + (top > 4 ? Math.max(8, top - 6) + "px" : d(16)) + ";left:" + (left ? left + "px" : d(16)) + ";max-width:" + d(208) + ";max-height:" + d(88) + ";object-fit:contain;object-position:left top;pointer-events:none;z-index:1001;transition:opacity .3s";
-      img.onload = function () { if (title) { title.classList.add("ivf-logo-title"); title.style.visibility = "hidden"; } };
+      img.onload = function () {
+        if (title) { title.classList.add("ivf-logo-title"); title.style.visibility = "hidden"; }
+        // an episode: which one, under the show's logo (round 10: the logo alone didn't say what was playing)
+        if (item.Type === "Episode" && img.parentNode) {
+          var sub = document.createElement("div");
+          sub.className = "ivf-osd-sub";
+          var se = (item.ParentIndexNumber != null ? "S" + item.ParentIndexNumber + ":" : "") + (item.IndexNumber != null ? "E" + item.IndexNumber : "");
+          sub.textContent = (se ? se + " \u00b7 " : "") + (item.Name || "");
+          var r = img.getBoundingClientRect();
+          sub.style.cssText = "position:fixed;top:" + Math.round(r.bottom + 6) + "px;left:" + Math.round(r.left) + "px;max-width:" + d(400) + ";font-size:" + d(14) + ";font-weight:500;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:1001;transition:opacity .3s";
+          document.body.appendChild(sub);
+          syncLogo();
+        }
+      };
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
       img.src = ApiClient.getScaledImageUrl(src.id, { type: "Logo", maxWidth: 600, tag: src.tag });
       document.body.appendChild(img);
@@ -6144,8 +6177,9 @@ window.IvfWebLoaded = true;
   }
   // the logo shows and hides with the player header
   function syncLogo() {
-    var img = document.querySelector(".ivf-osd-logo"), h = document.querySelector(".skinHeader.osdHeader");
-    if (img) img.style.opacity = h && !h.classList.contains("osdHeader-hidden") && !h.classList.contains("hide") ? "1" : "0";
+    var h = document.querySelector(".skinHeader.osdHeader");
+    var op = h && !h.classList.contains("osdHeader-hidden") && !h.classList.contains("hide") ? "1" : "0";
+    Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.style.opacity = op; });
   }
   setInterval(osdLogo, 700);
   new MutationObserver(syncLogo).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
@@ -6186,6 +6220,86 @@ window.IvfWebLoaded = true;
       try { document.dispatchEvent(t === "pointermove" && window.PointerEvent ? new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerType: "mouse" }) : new MouseEvent(t, { bubbles: true, clientX: x, clientY: y })); } catch (e) {}
     });
   }, true);
+  // 5. Back while a video is still starting (round 10, 2026-11-28): the film/show page stays on screen
+  //    under the spinner for a few seconds before the player opens. Back in that gap went back from the
+  //    PAGE (to the library/Home), then the player opened on top, and the next Back left the player to the
+  //    wrong place. Now Back in that gap is held and means "cancel": once the player opens it is closed
+  //    again at once, which lands on the page the video was started from.
+  var pendingPlay = 0, cancelPlay = 0;
+  // (pendingPlay is set by the PlaybackInfo request hook above)
+  // a play button pressed counts from that moment (Back in the first half second came before the player
+  // had asked the server for anything)
+  var PLAYSEL = '.ivf-ep, .ivf-play-next, .ivf-mv-btn.play, .ivf-mv-btn.restart, .btnPlay, .btnResume, .btnReplay, [data-action="play"], [data-action="resume"]';
+  var pressAt = 0;
+  function markPress(e) {
+    if (e.type === 'keydown' && !(e.keyCode === 13 || e.key === 'Enter')) return;
+    var t = e.type === 'click' ? e.target : document.activeElement;
+    if (t && t.closest && t.closest(PLAYSEL) && !/music/i.test(location.hash)) pressAt = Date.now();
+  }
+  document.addEventListener('keydown', markPress, true);
+  document.addEventListener('click', markPress, true);
+  function starting() {
+    if (/^#\/video/.test(location.hash) || /music/i.test(location.hash)) return false;
+    if (pressAt && Date.now() - pressAt < 2500) return true;
+    return pendingPlay && Date.now() - pendingPlay < 20000 && !!document.querySelector('.docspinner.mdlSpinnerActive');
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (!(k === 27 || k === 8 || k === 10009 || k === 461 || e.key === 'GoBack' || e.key === 'BrowserBack')) return;
+    if (k === 8 && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+    if (!starting()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (cancelPlay) return;
+    cancelPlay = Date.now();
+    // stop the start at once (a slow start could otherwise sit there for many seconds); Jellyfin's own
+    // Stop command, as the remote's Stop key would send it
+    try { document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 413, key: 'MediaStop', code: 'MediaStop', bubbles: true, cancelable: true })); } catch (x) {}
+    // the player arrives by pushState (no hashchange), so watch for it
+    var lastSpin = Date.now();
+    var iv = setInterval(function () {
+      if (document.querySelector('.docspinner.mdlSpinnerActive')) lastSpin = Date.now();
+      if (/^#\/video/.test(location.hash)) {
+        clearInterval(iv); pendingPlay = 0;
+        setTimeout(function () { cancelPlay = 0; if (/^#\/video/.test(location.hash)) history.back(); }, 300);
+      } else if (Date.now() - cancelPlay > 20000 || Date.now() - lastSpin > 2500) {
+        clearInterval(iv); cancelPlay = 0; // never opened (error / music): nothing to close
+      }
+    }, 150);
+  }, true);
+
+  // 6. Video player on the TVs (round 10): Jellyfin's own key list has no entry for the remote's Pause key
+  //    (key code 19 = "MediaPause" on Samsung), so only Play/Pause paused. And remote focus in the player
+  //    was hard to follow: the selected button was a blue disc (white ring everywhere else in IvanaFin), the
+  //    selected time bar showed nothing, and Up from the time bar jumped to the top-left Back arrow (the
+  //    button row has a gap in the middle). Now: white ring, a bigger knob on the selected time bar, Up from
+  //    the bar / Down from Back go to the play/pause button.
+  var TVP = (typeof tizen !== 'undefined' || !!window.PalmSystem) || localStorage.getItem('layout') === 'tv';
+  function onVideo() { return /^#\/video/.test(location.hash) && !!video(); }
+  document.addEventListener('keydown', function (e) {
+    if (!onVideo()) return;
+    if (e.keyCode === 19 || e.key === 'MediaPause' || e.key === 'Pause') {
+      var v = video(); if (v && !v.paused) v.pause();
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (!TVP) return;
+    var a = document.activeElement, cls = (a && a.classList) || { contains: function () { return false; } };
+    var pause = document.querySelector('.videoOsdBottom .btnPause');
+    if (!pause || !pause.offsetParent) return;
+    if ((e.keyCode === 38 && cls.contains('osdPositionSlider')) || (e.keyCode === 40 && cls.contains('headerBackButton'))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { pause.focus(); } catch (x) {}
+    }
+  }, true);
+  if (TVP) {
+    var st = document.createElement('style');
+    st.textContent =
+      '.videoOsdBottom .paper-icon-button-light:focus,.videoOsdBottom .paper-icon-button-light.show-focus:focus,.osdHeader .headerButton:focus{' +
+      'background:transparent!important;color:#fff!important;transform:none!important;border-radius:50%!important;' +
+      'box-shadow:0 0 0 3px rgba(0,0,0,.85),0 0 0 6px #fff!important;}' +
+      '.videoOsdBottom .osdPositionSlider:focus::-webkit-slider-thumb{transform:scale(1.9)!important;background:#fff!important;box-shadow:0 0 0 4px rgba(0,0,0,.6)!important;}' +
+      '.videoOsdBottom .osdPositionSlider:focus + .mdl-slider-background,.videoOsdBottom .mdl-slider-container:focus-within .mdl-slider-background{outline:3px solid #fff;outline-offset:6px;border-radius:6px;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
 })();
 
 } catch (e) { console.error('IvanaFin script playback-tweaks failed:', e); } })();
@@ -6854,7 +6968,7 @@ window.IvfWebLoaded = true;
       res = res.filter(function (r) { return r.items.length; });
       sc.innerHTML = res.length ? res.map(function (r) {
         return '<section class="ivf-sr-row"><h3>' + esc(r.k.title) + '</h3><div class="ivf-sr-strip">' + r.items.map(cardHtml).join('') + '</div></section>';
-      }).join('') : '<div class="ivf-sr-msg">No results</div>';
+      }).join('') : '<div class="ivf-sr-msg">No results' + (kinds.length < KINDS.length ? ' - some kinds are turned off in the filter (button beside the box)' : '') + '</div>';
       setRows();
     });
   }
@@ -7700,11 +7814,19 @@ window.IvfWebLoaded = true;
 
   // ---- open / leave ----------------------------------------------------------------------------------
   var token = 0;
+  // (round 10: opening a show again from the library - not a Back - reopened it scrolled down at the
+  // last episode with the header cut off). Coming from a library / Home / Search page = a fresh visit; from
+  // the player, a person, an episode... = back to where you were. (Registered before onNav below.)
+  var navPrev = location.hash, navCur = location.hash;
+  function trackNav() { if (location.hash !== navCur) { navPrev = navCur; navCur = location.hash; } }
+  window.addEventListener('ivf-nav', trackNav);
+  window.addEventListener('hashchange', trackNav);
   function open(id) {
     var t = ++token;
     // Back to the page already built (from the player, a person page...): show it as it was, then
     // bring progress and Play Next Episode up to date in place
     if (state && state.id === id && root && root.contains(state.page)) {
+      if (/^#\/(tv|list|movies|home|search|music)\b/i.test(navPrev)) { state.scroll = 0; state.lastKind = null; if (TV && document.activeElement && state.page.contains(document.activeElement)) document.activeElement.blur(); }
       layerOn();
       shownId = id;
       if (state.scrollEl.scrollTop !== state.scroll) state.scrollEl.scrollTop = state.scroll;
@@ -8404,6 +8526,80 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
 })();
 
 } catch (e) { console.error('IvanaFin script sw-timeline failed:', e); } })();
+/* IvanaFin - tv-focus */
+(function() { try {
+// IvanaFin TV (Samsung / LG) remote-focus fixes for stock Jellyfin screens (round-10 beta, 2026-11-28):
+// 1. Person pages (and any other stock detail page) opened with nothing selected - the remote had no
+//    starting point until Down was pressed. Now the first button (heart) is selected.
+// 2. The Jellyfin Enhanced settings window showed no selection at all: white ring on whatever is
+//    selected inside it, and its open tab is selected when it opens.
+// 3. Settings pages said "after manually reloading the web client" - there is no such thing on a TV.
+// 4. The library Search box only said "Search": now says what it searches.
+(function () {
+  'use strict';
+  if (window.__ivfTvFocus) return;
+  window.__ivfTvFocus = true;
+  var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem) || localStorage.getItem('layout') === 'tv';
+  if (!TV) return;
+
+  var st = document.createElement('style');
+  st.textContent =
+    '#jellyfin-enhanced-panel button:focus,#jellyfin-enhanced-panel input:focus,#jellyfin-enhanced-panel select:focus,' +
+    '#jellyfin-enhanced-panel a:focus,#jellyfin-enhanced-panel label:focus-within{outline:3px solid #fff!important;outline-offset:3px!important;border-radius:6px}' +
+    '#searchTextInput::placeholder{color:rgba(255,255,255,.6)!important}';
+  (document.head || document.documentElement).appendChild(st);
+
+  function visible(el) { return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); } // (offsetParent is null for fixed windows)
+  function nothingFocused() { var a = document.activeElement; return !a || a === document.body || a === document.documentElement || !visible(a); }
+
+  // 1. stock detail pages: select the first button when nothing is selected
+  function focusDetail() {
+    if (!/^#\/details/.test(location.hash)) return;
+    if (document.documentElement.classList.contains('ivf-movie-on')) return; // IvanaFin's own film page
+    if (!nothingFocused()) return;
+    var page = document.querySelector('.itemDetailPage:not(.hide)');
+    if (!page) return;
+    var b = Array.prototype.filter.call(page.querySelectorAll('.detailButton, .mainDetailButtons button, button.btnUserRating, button'), visible)[0];
+    if (b) try { b.focus(); } catch (e) {}
+  }
+  function soon() { [400, 1000, 2000].forEach(function (ms) { setTimeout(focusDetail, ms); }); }
+  document.addEventListener('viewshow', soon);
+  window.addEventListener('hashchange', soon);
+
+  // 2. Jellyfin Enhanced window: select its open tab when it appears
+  var jeSeen = false;
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return; queued = true;
+    setTimeout(tick, 250);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  function tick() {
+    queued = false;
+    var p = document.getElementById('jellyfin-enhanced-panel');
+    var on = visible(p);
+    if (on && !jeSeen) [300, 900, 1600].forEach(function (ms) {
+      setTimeout(function () {
+        var a = document.activeElement; // (the window focuses itself - not a control the remote can use)
+        if (!visible(p) || (a && a !== p && p.contains(a) && a.matches('button,input,select,a,textarea'))) return;
+        var t = p.querySelector('.tab-button.active') || Array.prototype.filter.call(p.querySelectorAll('button'), visible)[0];
+        if (t) try { t.focus(); } catch (e) {}
+      }, ms);
+    });
+    jeSeen = on;
+
+    // 3. web-only wording on Settings pages
+    Array.prototype.forEach.call(document.querySelectorAll('.fieldDescription'), function (d) {
+      if (d.__ivfTv || !/reloading the web client/i.test(d.textContent)) return;
+      d.__ivfTv = true; d.style.display = 'none';
+    });
+
+    // 4. library Search box hint
+    var s = document.getElementById('searchTextInput');
+    if (s && s.placeholder === 'Search') s.placeholder = 'Search films, shows, music and people';
+  }
+})();
+
+} catch (e) { console.error('IvanaFin script tv-focus failed:', e); } })();
 /* IvanaFin - tv-text-boxes */
 (function() { try {
 // IvanaFin (Samsung TV app only): text boxes don't open the on-screen keyboard just by being selected.

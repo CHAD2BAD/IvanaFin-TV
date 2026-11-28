@@ -134,7 +134,9 @@
       R + '.sc .c{flex:none;width:' + d(50) + ';height:' + d(50) + ';background:#333 center/cover no-repeat;display:flex;align-items:center;justify-content:center}',
       R + '.sc .c.liked{background:linear-gradient(135deg,#450af5,#c4efd9)}' + R + '.sc .c .material-icons{font-size:' + d(22) + '}',
       R + '.sc .n{min-width:0;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
-      R + '.sc.on .n{color:' + GREEN + '}',
+      // (round 10: the accent comes from the same cover as the card's own colour - the playing album's name
+      // vanished into its card. The moving bars say it's playing; the name stays white.)
+      R + '.sc.on .n{color:#fff}' + R + '.sc.on .eqb .eq i{background:#fff}',
       // rows of square cards
       R + '.row{position:relative;margin-top:' + d(22) + '}',
       R + '.row h2,' + R + '.lh{font-size:' + d(16) + ';font-weight:700;padding:0 ' + d(40) + ';margin-bottom:' + d(8) + '}',
@@ -216,7 +218,7 @@
       R + '.tr .t{display:flex;align-items:center;gap:' + d(10) + ';font-variant-numeric:tabular-nums}',
       R + '.tr .ib{display:inline-flex;visibility:hidden;color:rgba(255,255,255,.7)}' + R + '.tr .ib .material-icons{font-size:' + d(16) + '}',
       R + '.tr .ib.on{visibility:visible;color:' + GREEN + '}',
-      R + '.tr.on .a{color:' + GREEN + '}',
+      R + '.tr.on .a{color:' + GREEN + '}' + R + '.tr.on:focus .a{color:#fff}', // (selected: white - accent on the light selection band was hard to read, round 10)
       R + '.tr.on .n .num{display:none}' + R + '.tr.on .n .eq{display:inline-flex}',
       R + '.disc{display:flex;align-items:center;gap:' + d(10) + ';height:' + d(34) + ';padding:' + d(8) + ' ' + d(10) + ' 0;font-size:' + d(12) + ';font-weight:700;color:rgba(255,255,255,.7)}',
       R + '.disc .material-icons{font-size:' + d(16) + '}',
@@ -386,7 +388,7 @@
       R + '.top{transition:none}',
       // a song's "..." (Right from the row): shown on the selected row only. Hidden with opacity, not
       // visibility: Chrome blurs the row first, and a visibility:hidden button then refuses the focus
-      R + '.tr .tmore{visibility:visible;opacity:0}' + R + '.tr:focus .tmore,' + R + '.tr .tmore:focus{opacity:1}' + R + '.tr .tmore{width:' + d(28) + ';height:' + d(28) + ';align-items:center;justify-content:center;border-radius:50%}' + R + '.tr .tmore:focus{background:rgba(255,255,255,.25);color:#fff;box-shadow:none}',
+      R + '.tr .tmore{visibility:visible;opacity:0}' + R + '.tr:focus .tmore,' + R + '.tr .tmore:focus{opacity:1}' + R + '.tr .tmore{width:' + d(28) + ';height:' + d(28) + ';align-items:center;justify-content:center;border-radius:50%}' + R + '.tr .tmore:focus{background:rgba(255,255,255,.25);color:#fff;box-shadow:0 0 0 ' + d(2) + ' #fff}',
       R + '.tr:focus-within{background:rgba(255,255,255,.1)}'
     ]);
     else css = css.concat([
@@ -1442,6 +1444,11 @@
   function back() {
     if (npOpen && np.classList.contains("ly")) { closeLyrics(); return true; } // lyrics first, then Now Playing
     if (npOpen) { closeNow(); return true; }
+    // TV Search: Back from a result goes up to the search box first (typed text still there, round 10)
+    if (TV && view && view.v === 'search') {
+      var sIn = page.querySelector('.sbox input'), sA = document.activeElement;
+      if (sIn && sA && sA !== sIn && page.contains(sA) && sIn.value) { focusEl(sIn); page.scrollTop = 0; return true; }
+    }
     if (stack.length) {
       var v = stack.pop();
       artEl.innerHTML = '';
@@ -1454,7 +1461,8 @@
         if (v.v === 'home') fillAlbums(); // (the card to go back to may be one of the later albums)
         page.scrollTop = v.scroll || 0;
         var el = v.focusKey && page.querySelector('[data-k="' + v.focusKey + '"],[data-act="' + v.focusKey + '"],[data-lib="' + v.focusKey + '"],[data-id="' + v.focusKey + '"]');
-        if (TV) { if (el) focusEl(el, true); else focusDefault(); }
+        var nv = !el && v.navKey && topEl.querySelector('[data-nav="' + v.navKey + '"]');
+        if (TV) { if (el) focusEl(el, true); else if (nv) focusEl(nv); else focusDefault(); }
         if (v.v === 'home' && el && heroes[v.focusKey]) setHero(v.focusKey);
       });
       return true;
@@ -2089,7 +2097,8 @@
       stack = [];
       if (to === 'home') go({ v: 'home' });
       else go({ v: to }, false);
-      if (to !== 'home') stack = [{ v: 'home' }];
+      // (round 10: Back from Search / Your Library selects that tab again, not the first shortcut)
+      if (to !== 'home') stack = [{ v: 'home', navKey: to }];
     });
     page.addEventListener('click', onPageClick);
     np.addEventListener('click', onNpClick);

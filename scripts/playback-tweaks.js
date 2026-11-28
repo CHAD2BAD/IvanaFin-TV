@@ -78,7 +78,7 @@
     var r = this._ivf, xhr = this;
     try {
       var pm = r && /\/Items\/([0-9a-f]{32})\/PlaybackInfo/i.exec(r.url);
-      if (pm) playingId = pm[1];
+      if (pm) { playingId = pm[1]; pendingPlay = Date.now(); }
       var m = r && r.async && r.method === 'POST' && /\/Items\/([0-9a-f]{32})\/PlaybackInfo/i.exec(r.url);
       if (m && !/[?&]AudioStreamIndex=\d/i.test(r.url) && window.ApiClient) {
         var data = body ? JSON.parse(body) : {};
@@ -103,8 +103,9 @@
   function osdLogo() {
     var header = document.querySelector(".skinHeader.osdHeader");
     var old = document.querySelector(".ivf-osd-logo");
+    function dropOld() { Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.parentNode.removeChild(x); }); }
     if (!header) { // left the player: the normal header again
-      if (old) old.parentNode.removeChild(old);
+      if (old) dropOld();
       var t0 = document.querySelector(".skinHeader .pageTitle.ivf-logo-title");
       if (t0) { t0.classList.remove("ivf-logo-title"); t0.style.visibility = ""; }
       logoDone = null;
@@ -112,7 +113,7 @@
     }
     if (!playingId || !window.ApiClient || logoDone === playingId) return;
     logoDone = playingId;
-    if (old) old.parentNode.removeChild(old);
+    dropOld();
     var id = playingId;
     ApiClient.getItem(ApiClient.getCurrentUserId(), id).then(function (item) {
       if (id !== playingId) return;
@@ -127,7 +128,20 @@
       // fixed on the page, not inside the header (the header clips it on the web); fades with the header
       var top = title ? title.getBoundingClientRect().top : 0;
       img.style.cssText = "position:fixed;top:" + (top > 4 ? Math.max(8, top - 6) + "px" : d(16)) + ";left:" + (left ? left + "px" : d(16)) + ";max-width:" + d(208) + ";max-height:" + d(88) + ";object-fit:contain;object-position:left top;pointer-events:none;z-index:1001;transition:opacity .3s";
-      img.onload = function () { if (title) { title.classList.add("ivf-logo-title"); title.style.visibility = "hidden"; } };
+      img.onload = function () {
+        if (title) { title.classList.add("ivf-logo-title"); title.style.visibility = "hidden"; }
+        // an episode: which one, under the show's logo (round 10: the logo alone didn't say what was playing)
+        if (item.Type === "Episode" && img.parentNode) {
+          var sub = document.createElement("div");
+          sub.className = "ivf-osd-sub";
+          var se = (item.ParentIndexNumber != null ? "S" + item.ParentIndexNumber + ":" : "") + (item.IndexNumber != null ? "E" + item.IndexNumber : "");
+          sub.textContent = (se ? se + " \u00b7 " : "") + (item.Name || "");
+          var r = img.getBoundingClientRect();
+          sub.style.cssText = "position:fixed;top:" + Math.round(r.bottom + 6) + "px;left:" + Math.round(r.left) + "px;max-width:" + d(400) + ";font-size:" + d(14) + ";font-weight:500;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:1001;transition:opacity .3s";
+          document.body.appendChild(sub);
+          syncLogo();
+        }
+      };
       img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
       img.src = ApiClient.getScaledImageUrl(src.id, { type: "Logo", maxWidth: 600, tag: src.tag });
       document.body.appendChild(img);
@@ -136,8 +150,9 @@
   }
   // the logo shows and hides with the player header
   function syncLogo() {
-    var img = document.querySelector(".ivf-osd-logo"), h = document.querySelector(".skinHeader.osdHeader");
-    if (img) img.style.opacity = h && !h.classList.contains("osdHeader-hidden") && !h.classList.contains("hide") ? "1" : "0";
+    var h = document.querySelector(".skinHeader.osdHeader");
+    var op = h && !h.classList.contains("osdHeader-hidden") && !h.classList.contains("hide") ? "1" : "0";
+    Array.prototype.forEach.call(document.querySelectorAll(".ivf-osd-logo, .ivf-osd-sub"), function (x) { x.style.opacity = op; });
   }
   setInterval(osdLogo, 700);
   new MutationObserver(syncLogo).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
@@ -178,4 +193,84 @@
       try { document.dispatchEvent(t === "pointermove" && window.PointerEvent ? new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerType: "mouse" }) : new MouseEvent(t, { bubbles: true, clientX: x, clientY: y })); } catch (e) {}
     });
   }, true);
+  // 5. Back while a video is still starting (round 10, 2026-11-28): the film/show page stays on screen
+  //    under the spinner for a few seconds before the player opens. Back in that gap went back from the
+  //    PAGE (to the library/Home), then the player opened on top, and the next Back left the player to the
+  //    wrong place. Now Back in that gap is held and means "cancel": once the player opens it is closed
+  //    again at once, which lands on the page the video was started from.
+  var pendingPlay = 0, cancelPlay = 0;
+  // (pendingPlay is set by the PlaybackInfo request hook above)
+  // a play button pressed counts from that moment (Back in the first half second came before the player
+  // had asked the server for anything)
+  var PLAYSEL = '.ivf-ep, .ivf-play-next, .ivf-mv-btn.play, .ivf-mv-btn.restart, .btnPlay, .btnResume, .btnReplay, [data-action="play"], [data-action="resume"]';
+  var pressAt = 0;
+  function markPress(e) {
+    if (e.type === 'keydown' && !(e.keyCode === 13 || e.key === 'Enter')) return;
+    var t = e.type === 'click' ? e.target : document.activeElement;
+    if (t && t.closest && t.closest(PLAYSEL) && !/music/i.test(location.hash)) pressAt = Date.now();
+  }
+  document.addEventListener('keydown', markPress, true);
+  document.addEventListener('click', markPress, true);
+  function starting() {
+    if (/^#\/video/.test(location.hash) || /music/i.test(location.hash)) return false;
+    if (pressAt && Date.now() - pressAt < 2500) return true;
+    return pendingPlay && Date.now() - pendingPlay < 20000 && !!document.querySelector('.docspinner.mdlSpinnerActive');
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (!(k === 27 || k === 8 || k === 10009 || k === 461 || e.key === 'GoBack' || e.key === 'BrowserBack')) return;
+    if (k === 8 && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+    if (!starting()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (cancelPlay) return;
+    cancelPlay = Date.now();
+    // stop the start at once (a slow start could otherwise sit there for many seconds); Jellyfin's own
+    // Stop command, as the remote's Stop key would send it
+    try { document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 413, key: 'MediaStop', code: 'MediaStop', bubbles: true, cancelable: true })); } catch (x) {}
+    // the player arrives by pushState (no hashchange), so watch for it
+    var lastSpin = Date.now();
+    var iv = setInterval(function () {
+      if (document.querySelector('.docspinner.mdlSpinnerActive')) lastSpin = Date.now();
+      if (/^#\/video/.test(location.hash)) {
+        clearInterval(iv); pendingPlay = 0;
+        setTimeout(function () { cancelPlay = 0; if (/^#\/video/.test(location.hash)) history.back(); }, 300);
+      } else if (Date.now() - cancelPlay > 20000 || Date.now() - lastSpin > 2500) {
+        clearInterval(iv); cancelPlay = 0; // never opened (error / music): nothing to close
+      }
+    }, 150);
+  }, true);
+
+  // 6. Video player on the TVs (round 10): Jellyfin's own key list has no entry for the remote's Pause key
+  //    (key code 19 = "MediaPause" on Samsung), so only Play/Pause paused. And remote focus in the player
+  //    was hard to follow: the selected button was a blue disc (white ring everywhere else in IvanaFin), the
+  //    selected time bar showed nothing, and Up from the time bar jumped to the top-left Back arrow (the
+  //    button row has a gap in the middle). Now: white ring, a bigger knob on the selected time bar, Up from
+  //    the bar / Down from Back go to the play/pause button.
+  var TVP = (typeof tizen !== 'undefined' || !!window.PalmSystem) || localStorage.getItem('layout') === 'tv';
+  function onVideo() { return /^#\/video/.test(location.hash) && !!video(); }
+  document.addEventListener('keydown', function (e) {
+    if (!onVideo()) return;
+    if (e.keyCode === 19 || e.key === 'MediaPause' || e.key === 'Pause') {
+      var v = video(); if (v && !v.paused) v.pause();
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (!TVP) return;
+    var a = document.activeElement, cls = (a && a.classList) || { contains: function () { return false; } };
+    var pause = document.querySelector('.videoOsdBottom .btnPause');
+    if (!pause || !pause.offsetParent) return;
+    if ((e.keyCode === 38 && cls.contains('osdPositionSlider')) || (e.keyCode === 40 && cls.contains('headerBackButton'))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { pause.focus(); } catch (x) {}
+    }
+  }, true);
+  if (TVP) {
+    var st = document.createElement('style');
+    st.textContent =
+      '.videoOsdBottom .paper-icon-button-light:focus,.videoOsdBottom .paper-icon-button-light.show-focus:focus,.osdHeader .headerButton:focus{' +
+      'background:transparent!important;color:#fff!important;transform:none!important;border-radius:50%!important;' +
+      'box-shadow:0 0 0 3px rgba(0,0,0,.85),0 0 0 6px #fff!important;}' +
+      '.videoOsdBottom .osdPositionSlider:focus::-webkit-slider-thumb{transform:scale(1.9)!important;background:#fff!important;box-shadow:0 0 0 4px rgba(0,0,0,.6)!important;}' +
+      '.videoOsdBottom .osdPositionSlider:focus + .mdl-slider-background,.videoOsdBottom .mdl-slider-container:focus-within .mdl-slider-background{outline:3px solid #fff;outline-offset:6px;border-radius:6px;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
 })();

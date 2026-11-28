@@ -716,11 +716,19 @@
 
   // ---- open / leave ----------------------------------------------------------------------------------
   var token = 0;
+  // (round 10: opening a show again from the library - not a Back - reopened it scrolled down at the
+  // last episode with the header cut off). Coming from a library / Home / Search page = a fresh visit; from
+  // the player, a person, an episode... = back to where you were. (Registered before onNav below.)
+  var navPrev = location.hash, navCur = location.hash;
+  function trackNav() { if (location.hash !== navCur) { navPrev = navCur; navCur = location.hash; } }
+  window.addEventListener('ivf-nav', trackNav);
+  window.addEventListener('hashchange', trackNav);
   function open(id) {
     var t = ++token;
     // Back to the page already built (from the player, a person page...): show it as it was, then
     // bring progress and Play Next Episode up to date in place
     if (state && state.id === id && root && root.contains(state.page)) {
+      if (/^#\/(tv|list|movies|home|search|music)\b/i.test(navPrev)) { state.scroll = 0; state.lastKind = null; if (TV && document.activeElement && state.page.contains(document.activeElement)) document.activeElement.blur(); }
       layerOn();
       shownId = id;
       if (state.scrollEl.scrollTop !== state.scroll) state.scrollEl.scrollTop = state.scroll;

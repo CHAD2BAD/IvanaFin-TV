@@ -236,7 +236,7 @@
 
   // A film's details fetched ahead (poster selected / OK pressed) and its backdrop downloaded at once,
   // so the page appears quickly. Reused for 15 s (resume positions etc. stay fresh after that).
-  var pre = null;
+  var pre = null, playedId = null;
   function film(id) {
     if (pre && pre.id === id && Date.now() - pre.t < 15000) return pre.p;
     var p = load(id).then(function (d) {
@@ -410,6 +410,9 @@
 
   // ---- actions -------------------------------------------------------------------------------------
   function play(fromStart) {
+    // (round 10: the page drawn on Back from the player came from data fetched before playback = "Play"
+    // instead of "Resume"; never reuse it, and refresh again once the server has the stop position)
+    pre = null; if (cur) playedId = cur.id;
     var b = fromStart ? (stock('.btnReplay') || stock('.btnPlay')) : (stock('.btnResume') || stock('.btnPlay'));
     if (b) b.click();
   }
@@ -611,8 +614,8 @@
   var lastPos = {}; // film id -> { row, last } (Back to a film returns to where you were)
   // only a Back (history step) returns to the old place; opening a film again from a library starts at
   // the top with Play selected (round-4 beta: it reopened scrolled down at Scenes / More Like This)
-  var cameBack = false;
-  window.addEventListener('popstate', function () { cameBack = true; }, true);
+  var cameBack = 0; // (time of the last history step: round 10, a stale one made a film opened from Search reopen halfway down)
+  window.addEventListener('popstate', function () { cameBack = Date.now(); }, true);
   function savePos() {
     if (!cur || !cur.rows) return;
     var sc = root && root.querySelector('.ivf-mv-scroll'), strips = root ? root.querySelectorAll('.ivf-mv-strip') : [];
@@ -657,8 +660,8 @@
   function check() {
     if (typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId || !ApiClient.getCurrentUserId()) return;
     var id = detailId();
-    if (cameBack) backId = id; else if (id !== backId) backId = null;
-    cameBack = false;
+    if (cameBack && Date.now() - cameBack < 2000) backId = id; else if (id !== backId) backId = null;
+    cameBack = 0;
     if (!id) { hide(); return; }
     if (cur && cur.id === id) return;
     // film to film (More Like This): a film seen before replaces this one without hide(), so keep
@@ -689,6 +692,7 @@
         if (sc && lp.top) { sc.scrollTop = lp.top; requestAnimationFrame(function () { sc.scrollTop = lp.top; }); }
       }
       keepFocus();
+      if (playedId === id) { playedId = null; setTimeout(function () { if (cur && cur.id === id) refresh(); }, 1500); }
     }, function () { if (t === token) hide(); });
   }
   // Jellyfin's own (hidden) page focuses its Play button when it appears: take the focus back

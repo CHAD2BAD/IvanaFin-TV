@@ -1123,6 +1123,12 @@
     });
   }
   function nearest(from, dir) {
+    // Down from the search box: the first result (top left), not the one under the centred box (round 10)
+    if (dir === 'd' && from.matches && from.matches('.ivf-dsc-search input')) {
+      var tab = from.closest('.ivf-dsc-search').parentNode;
+      var firstRes = tab && Array.prototype.filter.call(tab.querySelectorAll('.ivf-dsc-card'), function (e) { return e.getClientRects().length; })[0];
+      if (firstRes) return firstRes;
+    }
     var a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var best = null, bestScore = Infinity;
     focusables().forEach(function (e) {

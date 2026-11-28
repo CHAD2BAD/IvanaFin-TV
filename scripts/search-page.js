@@ -177,7 +177,7 @@
       res = res.filter(function (r) { return r.items.length; });
       sc.innerHTML = res.length ? res.map(function (r) {
         return '<section class="ivf-sr-row"><h3>' + esc(r.k.title) + '</h3><div class="ivf-sr-strip">' + r.items.map(cardHtml).join('') + '</div></section>';
-      }).join('') : '<div class="ivf-sr-msg">No results</div>';
+      }).join('') : '<div class="ivf-sr-msg">No results' + (kinds.length < KINDS.length ? ' - some kinds are turned off in the filter (button beside the box)' : '') + '</div>';
       setRows();
     });
   }
