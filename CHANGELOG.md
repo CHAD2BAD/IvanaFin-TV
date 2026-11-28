@@ -1,5 +1,31 @@
 # Changes
 
+## IvanaFin 1.2.0 - what's new
+
+A round of testing focused on the Samsung app (on a real Samsung TV), plus faster start-up on the TVs.
+
+### Samsung and LG
+- Home appears straight away when the app starts - the plain Jellyfin menu no longer shows first.
+- Home tile pictures no longer change a second after you come back to Home (they change while you're away).
+- Video player: the remote's Pause key now pauses (only Play/Pause did before).
+- Video player: the selected button has a white ring like the rest of IvanaFin, the selected time bar shows a bigger knob, and Up / Down move between the time bar and Play/Pause.
+- Pressing Back while a film or episode is still starting cancels it and stays on its page (it used to leave the page while the player opened anyway).
+- Episodes show their number and name under the show logo in the player.
+- Person pages and the Jellyfin Enhanced settings window now have something selected when they open.
+- Settings no longer tell you to reload the web client.
+- The Search box says what it searches, and "No results" tells you when the filter is hiding some kinds.
+- Discover search: Down from the box goes to the first result.
+- A film opened from Search starts at the top of its page; a show opened again from its library starts at the top (Back from the player still returns to the episode).
+- Music: Back from a search result goes to the search box (your text is kept), Back again to Music Home with Search selected.
+- Music: the song "..." button has a white ring when selected; a playing album's name stays readable on its Home card.
+
+### All clients
+- Film pages show Resume straight after you stop a film (they could still say Play).
+- Tip: Jellyfin only saves a resume point after 5% of a film. To resume after a few minutes, lower "Minimum resume percentage" in Jellyfin's Dashboard > Playback > Resume.
+
+### Fire TV
+- Home tile pictures no longer change in front of you after a quick Back.
+
 ## IvanaFin 1.1.0 - what's new
 
 Three rounds of testing on every client (Fire TV, Samsung, LG and Jellyfin web) since 1.0.0. Everything found has been fixed.
