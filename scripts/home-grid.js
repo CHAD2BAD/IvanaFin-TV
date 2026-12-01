@@ -851,10 +851,11 @@
   // opacity, not visibility: a hidden page that holds focus loses it. Safety: never longer than 10 s.
   var reopen = false;
   try { reopen = sessionStorage.getItem(DISCOVER_OPEN_KEY) === '1'; } catch (x) {}
-  if (TV && onHomeRoute()) {
+  // (web too since 2026-12-01: without the welcome screen its stock Home flashed up for a moment)
+  if (onHomeRoute()) {
     document.documentElement.classList.add('ivf-shome-wait');
-    setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, 10000);
-    if (!reopen) showSnap();
+    setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, TV ? 10000 : 5000);
+    if (TV && !reopen) showSnap();
   }
   if (reopen && onHomeRoute()) { document.documentElement.classList.add('ivf-discover-wait'); setMode('discover'); hide(); openDiscover(0); }
   else if (reopen) setMode('home');

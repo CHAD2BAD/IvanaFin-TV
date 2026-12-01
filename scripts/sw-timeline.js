@@ -25,7 +25,8 @@
     s.textContent = [
       // TV: above the posters on the right. Web: in the middle of Jellyfin's top bar (no row of its own,
       // so the posters start right under the bar); placeInHeader() keeps it centred on the bar.
-      TV ? '.ivf-swt-bar{display:flex;justify-content:flex-end;padding:0 ' + u(16) + ' ' + u(12) + ' ' + u(32) + '}'
+      // (TV: centred since 2026-12-01 - same as web and Fire TV; was on the right)
+      TV ? '.ivf-swt-bar{display:flex;justify-content:center;padding:0 ' + u(16) + ' ' + u(12) + ' ' + u(16) + '}'
         // web: inside Jellyfin's top bar (it scrolls away with the bar), vertically centred on the
         // bar's own back/menu and right-hand buttons (placeInHeader measures them)
         : '.ivf-swt-bar{position:absolute;left:50%;top:var(--ivf-swt-top,50%);transform:translate(-50%,-50%);z-index:5;display:flex}' +

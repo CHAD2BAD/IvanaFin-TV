@@ -13,6 +13,8 @@
     staticEl.classList.add('ivf-out');
     setTimeout(function () { staticEl.remove(); }, 500);
   }
+  // Web loads Home at once - the welcome screen only held it back (5 s minimum). TV apps only (user 2026-12-01).
+  if (!(typeof tizen !== 'undefined' || !!window.PalmSystem)) { dropStatic(); return; }
   var seen = false;
   try { seen = !!sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, '1'); } catch (e) {}
   var h = location.hash || '';

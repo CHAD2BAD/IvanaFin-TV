@@ -2327,10 +2327,11 @@ window.IvfWebLoaded = true;
   // opacity, not visibility: a hidden page that holds focus loses it. Safety: never longer than 10 s.
   var reopen = false;
   try { reopen = sessionStorage.getItem(DISCOVER_OPEN_KEY) === '1'; } catch (x) {}
-  if (TV && onHomeRoute()) {
+  // (web too since 2026-12-01: without the welcome screen its stock Home flashed up for a moment)
+  if (onHomeRoute()) {
     document.documentElement.classList.add('ivf-shome-wait');
-    setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, 10000);
-    if (!reopen) showSnap();
+    setTimeout(function () { document.documentElement.classList.remove('ivf-shome-wait'); }, TV ? 10000 : 5000);
+    if (TV && !reopen) showSnap();
   }
   if (reopen && onHomeRoute()) { document.documentElement.classList.add('ivf-discover-wait'); setMode('discover'); hide(); openDiscover(0); }
   else if (reopen) setMode('home');
@@ -8382,7 +8383,8 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
     s.textContent = [
       // TV: above the posters on the right. Web: in the middle of Jellyfin's top bar (no row of its own,
       // so the posters start right under the bar); placeInHeader() keeps it centred on the bar.
-      TV ? '.ivf-swt-bar{display:flex;justify-content:flex-end;padding:0 ' + u(16) + ' ' + u(12) + ' ' + u(32) + '}'
+      // (TV: centred since 2026-12-01 - same as web and Fire TV; was on the right)
+      TV ? '.ivf-swt-bar{display:flex;justify-content:center;padding:0 ' + u(16) + ' ' + u(12) + ' ' + u(16) + '}'
         // web: inside Jellyfin's top bar (it scrolls away with the bar), vertically centred on the
         // bar's own back/menu and right-hand buttons (placeInHeader measures them)
         : '.ivf-swt-bar{position:absolute;left:50%;top:var(--ivf-swt-top,50%);transform:translate(-50%,-50%);z-index:5;display:flex}' +
@@ -8782,6 +8784,8 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
     staticEl.classList.add('ivf-out');
     setTimeout(function () { staticEl.remove(); }, 500);
   }
+  // Web loads Home at once - the welcome screen only held it back (5 s minimum). TV apps only (user 2026-12-01).
+  if (!(typeof tizen !== 'undefined' || !!window.PalmSystem)) { dropStatic(); return; }
   var seen = false;
   try { seen = !!sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, '1'); } catch (e) {}
   var h = location.hash || '';
