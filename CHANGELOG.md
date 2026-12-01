@@ -1,5 +1,23 @@
 # Changes
 
+## IvanaFin 1.2.1 - what's new
+
+Fixes from a round of testing on the TV apps (a real Samsung TV, Fire TV and LG).
+
+### Fire TV
+- Music: holding OK on an "Up next" song opens Move up / Move down / Remove with the first button selected (nothing was selected before, and pressing Down lost the selection).
+- Music: "Go to artist" and "Go to album" in an album's "..." menu stay inside Music - Back returns to the album and the mini player stays.
+- Music: "Play next" on an album, artist or playlist now queues its songs after the current one (it added a broken entry before).
+- Buttons that can't be used right now (such as "No trailers") show a clear white ring when selected.
+- Discover: genre tile names are white with a shadow, easier to read.
+
+### Web
+- No welcome screen any more - Home appears as soon as it's ready (the welcome screen held it back for 5 seconds).
+- The plain Jellyfin Home no longer flashes up for a moment before the IvanaFin Home.
+
+### All clients
+- Star Wars: the "Order" button (Release date / Star Wars timeline) is centred at the top.
+
 ## IvanaFin 1.2.0 - what's new
 
 A round of testing focused on the Samsung app (on a real Samsung TV), plus faster start-up on the TVs.
