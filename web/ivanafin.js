@@ -4083,7 +4083,7 @@ window.IvfWebLoaded = true;
       R + '.nv:focus{background:#fff;color:#000;box-shadow:none}',
       R + '.cd:focus{box-shadow:none}' + R + '.cd:focus .p{box-shadow:0 0 0 ' + d(2) + ' ' + BG + ',0 0 0 ' + d(4) + ' #fff}', // (gap + ring: a plain white ring vanished on white pictures)
       R + '.tr:focus{background:rgba(255,255,255,.1)}',
-      R + '.tr:focus .n .num{display:none}' + R + '.tr:focus .n .pl{display:inline}' + R + '.tr.on:focus .n .eq{display:none}',
+      R + '.tr:focus .n .num{display:none}' + R + '.tr:focus .n .pl{display:inline}' + R + '.tr.on:focus .n .pl{display:none}', // (the playing song keeps its bars when selected - a play triangle read as "not playing", round 12)
       R + '.bt.pri:focus{box-shadow:0 0 0 ' + d(2) + ' ' + BG + ',0 0 0 ' + d(4) + ' #fff}',
       // the selected chip is white too: a plain white ring vanished into it, so a gap then the ring
       R + '.chip.on:focus{box-shadow:0 0 0 ' + d(2) + ' ' + BG + ',0 0 0 ' + d(4) + ' #fff}',
@@ -4969,8 +4969,10 @@ window.IvfWebLoaded = true;
       if (b.liked) { cls += ' liked'; c = icon('favorite'); }
       else if (b.items) {
         var by = b.items.filter(function (a) { return a.ImageTags && a.ImageTags.Primary; }).sort(function (x, y) { return (y.ProductionYear || 0) - (x.ProductionYear || 0); });
-        var a0 = by.filter(function (a) { return !used[a.Id] && !used[a.ImageTags.Primary]; })[0] || by[0];
-        if (a0) { used[a0.Id] = used[a0.ImageTags.Primary] = 1; pic = cover(a0, 160); } // (by picture too: Bully and BULLY EP share a cover)
+        var fresh = by.filter(function (a) { return !used[a.Id] && !used[a.ImageTags.Primary]; });
+        // (and by artist where there's a choice: Bully and BULLY EP are two pictures of the same photo, round 12)
+        var a0 = fresh.filter(function (a) { return !used['ar:' + (a.AlbumArtist || '')]; })[0] || fresh[0] || by[0];
+        if (a0) { used[a0.Id] = used[a0.ImageTags.Primary] = used['ar:' + (a0.AlbumArtist || '')] = 1; pic = cover(a0, 160); } // (by picture too: Bully and BULLY EP share a cover)
       }
       else if (b.artists) { cls += ' ar'; var a = b.artists[0]; pic = a.ImageTags && a.ImageTags.Primary ? imgUrl(a.Id, 'Primary', { maxWidth: 160, tag: a.ImageTags.Primary }) : ''; }
       return '<button type="button" class="fx bw" data-k="browse:' + b.k + '" style="--bwc:' + huePal(b.hue).tile + '"><span>' + esc(b.name) + '</span><span class="' + cls + '"' + bgi(pic) + '>' + c + '</span></button>';
@@ -6681,6 +6683,33 @@ window.IvfWebLoaded = true;
     window.addEventListener('popstate', function () { try { window.dispatchEvent(new Event('ivf-nav')); } catch (e) {} });
   }
   var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
+  // Samsung: FLAC never plays - the song sits at 0:00 marked as playing (tested 2026-12-02: FLAC with and
+  // without cover art never starts; MP3, M4A, OGG play). 74% of the music is FLAC. Jellyfin counts FLAC as
+  // playable on every Tizen TV without asking, so it's taken out of the TV's list of formats it plays as they
+  // are: the server converts those songs (AAC) instead.
+  if (typeof tizen !== 'undefined' && !window.__ivfNoFlac) {
+    var noFlac = function () {
+      var A = window.NativeShell && NativeShell.AppHost;
+      if (!A || typeof A.getDeviceProfile !== 'function' || window.__ivfNoFlac) return !!window.__ivfNoFlac;
+      window.__ivfNoFlac = true;
+      var gdp = A.getDeviceProfile;
+      A.getDeviceProfile = function () {
+        var p = gdp.apply(this, arguments);
+        var strip = function (v) { return String(v || '').split(',').filter(function (x) { return x && !/^flac$/i.test(x.trim()); }).join(','); };
+        if (p && p.DirectPlayProfiles) {
+          p.DirectPlayProfiles = p.DirectPlayProfiles.filter(function (d) {
+            if (d.Type !== 'Audio') return true;
+            if (d.AudioCodec) d.AudioCodec = strip(d.AudioCodec);
+            d.Container = strip(d.Container);
+            return !!d.Container;
+          });
+        }
+        return p;
+      };
+      return true;
+    };
+    if (!noFlac()) document.addEventListener('DOMContentLoaded', noFlac);
+  }
   var STYLE_ID = 'ivf-slib-style';
 
   // TV: Jellyfin's picture loader empties every poster it sees leave the screen - also when its whole page

@@ -22,6 +22,33 @@
     window.addEventListener('popstate', function () { try { window.dispatchEvent(new Event('ivf-nav')); } catch (e) {} });
   }
   var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
+  // Samsung: FLAC never plays - the song sits at 0:00 marked as playing (tested 2026-12-02: FLAC with and
+  // without cover art never starts; MP3, M4A, OGG play). 74% of the music is FLAC. Jellyfin counts FLAC as
+  // playable on every Tizen TV without asking, so it's taken out of the TV's list of formats it plays as they
+  // are: the server converts those songs (AAC) instead.
+  if (typeof tizen !== 'undefined' && !window.__ivfNoFlac) {
+    var noFlac = function () {
+      var A = window.NativeShell && NativeShell.AppHost;
+      if (!A || typeof A.getDeviceProfile !== 'function' || window.__ivfNoFlac) return !!window.__ivfNoFlac;
+      window.__ivfNoFlac = true;
+      var gdp = A.getDeviceProfile;
+      A.getDeviceProfile = function () {
+        var p = gdp.apply(this, arguments);
+        var strip = function (v) { return String(v || '').split(',').filter(function (x) { return x && !/^flac$/i.test(x.trim()); }).join(','); };
+        if (p && p.DirectPlayProfiles) {
+          p.DirectPlayProfiles = p.DirectPlayProfiles.filter(function (d) {
+            if (d.Type !== 'Audio') return true;
+            if (d.AudioCodec) d.AudioCodec = strip(d.AudioCodec);
+            d.Container = strip(d.Container);
+            return !!d.Container;
+          });
+        }
+        return p;
+      };
+      return true;
+    };
+    if (!noFlac()) document.addEventListener('DOMContentLoaded', noFlac);
+  }
   var STYLE_ID = 'ivf-slib-style';
 
   // TV: Jellyfin's picture loader empties every poster it sees leave the screen - also when its whole page
