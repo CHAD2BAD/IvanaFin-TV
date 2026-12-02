@@ -1,5 +1,28 @@
 # Changes
 
+## IvanaFin 1.2.2 - what's new
+
+Faster, smoother TV apps after a round of speed testing on a real Samsung TV, plus music that wouldn't play on Samsung.
+
+### Samsung
+- Music in FLAC now plays - it stayed silent at 0:00 while showing as playing. The server converts those songs for the TV.
+
+### Samsung and LG
+- Much faster start-up: the app is ready about twice as fast and responds to the remote sooner.
+- Opening a film no longer flashes the plain Jellyfin page first, and the film page appears sooner.
+- Libraries: the sort and filter icons no longer flash up, and posters are sharp straight away when you come Back.
+- Music opens straight to its Home - no plain Jellyfin Music page and no black screen.
+- Discover and Music start loading while their button is selected, so they open almost at once.
+- Star Wars: the library is in timeline order from the first moment (it used to jump into place).
+- Show and film pages: Play is selected from the moment the page appears.
+- Film pages: Down from the buttons goes straight to Cast & Crew, and the picture darkens behind it at once and smoothly.
+- Music: the playing song keeps its moving bars when selected.
+
+### All clients
+- Film pages: the description is plain text (it no longer opens a window with the same text).
+- Shows: the Rotten Tomatoes score is there straight away on later visits.
+- Music Search: the Browse all tiles no longer show the same cover twice.
+
 ## IvanaFin 1.2.1 - what's new
 
 Fixes from a round of testing on the TV apps (a real Samsung TV, Fire TV and LG).
