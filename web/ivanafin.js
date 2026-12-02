@@ -2996,19 +2996,24 @@ window.IvfWebLoaded = true;
       '#' + ROOT_ID + '.ivf-off{display:none}',
       // backdrop (2026-11-12, user design): the whole screen, darkened towards the bottom where the text
       // is (no extra darkening when scrolled to the rows - user choice)
-      '.ivf-mv-bd{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}',
+      '.ivf-mv-bd{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s}', // (z-index 0: its darkening layers stay under the page text)
       '.ivf-mv-bd.on{opacity:1}',
       '.ivf-mv-bd div{position:absolute;inset:0;background:center top/cover no-repeat}',
-      '.ivf-mv-bd::after{content:"";position:absolute;inset:0;transition:background-color .8s cubic-bezier(.4,0,.2,1);background-color:rgba(0,0,0,0);',
+      // (the darkening below is its own layer faded by opacity - it was a background-colour change over .8 s that
+      // repainted the whole screen every frame: on the Samsung it lagged ~0.5 s behind Down, user 2026-12-02)
+      '.ivf-mv-bd::before{content:"";position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.55);opacity:0;transition:opacity .22s ease-out;will-change:opacity}',
+      '.ivf-mv-bd::after{content:"";position:absolute;inset:0;z-index:2;',
       'background-image:linear-gradient(to top,rgba(0,0,0,.94) 0%,rgba(0,0,0,.72) 30%,rgba(0,0,0,.18) 60%,rgba(0,0,0,0) 80%)}',
-      '.ivf-mv-scroll{position:relative;height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;' + (TV ? '' : 'scroll-behavior:smooth;') + 'padding-bottom:' + d(48) + ';box-sizing:border-box}',
+      '.ivf-mv-scroll{position:relative;height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;' + (TV ? 'will-change:transform;' : 'scroll-behavior:smooth;') + 'padding-bottom:' + d(48) + ';box-sizing:border-box}',
       '.ivf-mv-scroll::-webkit-scrollbar{display:none}',
+      // (TV: the page scrolls on its own GPU layer - Down to Cast & Crew repainted the whole screen in one
+      // 0.25 s frame on the Samsung; now ~0.05 s, user 2026-12-02)
       // text stays readable over bright parts of the picture (round-4 beta: 2001, The Dark Knight Rises)
       // - a shadow, not darkening the picture (user's design)
       '.ivf-mv-scroll{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6)}',
       // scrolled down to the rows: the picture darkens behind them so cast names read on bright pictures
       // (round-5 beta: 2001, Alien, Back to the Future - user 2026-11-13: yes, darker)
-      '#' + ROOT_ID + '.ivf-mv-down .ivf-mv-bd::after{background-color:rgba(0,0,0,.55)}',
+      '#' + ROOT_ID + '.ivf-mv-down .ivf-mv-bd::before{opacity:1}',
       // First screen (ElegantFin layout): logo/title, info line and buttons centred at the bottom, then the
       // tagline and description left-aligned across the full width;
       // Cast & Crew and the other rows start below it (scroll / Down)
@@ -3033,8 +3038,7 @@ window.IvfWebLoaded = true;
       '.ivf-mv-tag{align-self:stretch;text-align:left;margin-top:' + d(10) + ';max-width:none;font-size:' + d(14) + ';font-style:italic;line-height:' + d(20) + ';letter-spacing:' + d(0.25) + ';',
       'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.ivf-mv-ov{display:block;align-self:stretch;width:auto;max-width:none;margin:' + d(4) + ' ' + d(-4) + ' 0;padding:' + d(4) + ';box-sizing:border-box;text-align:left;background:none;border:0;border-radius:' + d(6) + ';',
-      'color:#d1d5db;font:inherit;font-weight:400;font-size:' + d(12) + ';line-height:' + d(16) + ';letter-spacing:' + d(0.4) + ';outline:none;cursor:pointer}',
-      '.ivf-mv-ov:focus{background:rgba(255,255,255,.14)}',
+      'color:#d1d5db;font:inherit;font-weight:400;font-size:' + d(12) + ';line-height:' + d(16) + ';letter-spacing:' + d(0.4) + '}',
       // rows
       '.ivf-mv-row{margin-top:' + d(24) + '}',
       '.ivf-mv-row:first-of-type{margin-top:' + d(35) + '}',
@@ -3107,7 +3111,6 @@ window.IvfWebLoaded = true;
       '.ivf-mv-btn:not(:focus):not(:hover){backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}', // frosted glass (web only - the TV has no blur)
       '.ivf-mv-btn:hover{background:#d1d5db;color:#131414;transform:scale(1.1)}',
       '.ivf-mv-btn:hover .lbl{max-width:' + d(200) + ';padding:0 ' + d(6) + ' 0 ' + d(2) + '}',
-      '.ivf-mv-ov:hover{background:rgba(255,255,255,.14)}',
       '.ivf-mv-person:hover .ivf-mv-face,.ivf-mv-poster:hover .pic{box-shadow:0 0 0 ' + d(2) + ' #fff;transform:scale(1.1)}',
       '.ivf-mv-wide:hover{box-shadow:0 0 0 ' + d(2) + ' #fff;transform:scale(1.1)}',
       '.ivf-mv-opt:hover{background:#d1d5db;color:#131414}',
@@ -3116,7 +3119,6 @@ window.IvfWebLoaded = true;
       '.ivf-mv-btns:hover .ivf-mv-btn:focus:not(:hover) .lbl,.ivf-mv-btn:focus:not(:focus-visible):not(:hover) .lbl{max-width:0;padding:0}',
       '.ivf-mv-item:focus:not(:focus-visible):not(:hover) .ivf-mv-face,.ivf-mv-item:focus:not(:focus-visible):not(:hover) .pic{box-shadow:none;transform:none}',
       '.ivf-mv-wide:focus:not(:focus-visible):not(:hover){box-shadow:none;transform:none}',
-      '.ivf-mv-ov:focus:not(:focus-visible):not(:hover){background:none}',
       // Phone (2026-11-22, user: the Jellyfin phone app loads these pages): narrow margins, the tagline
       // may wrap, lists and the crawl fit the screen
       '@media (max-width:760px) and (orientation:portrait){',
@@ -3242,7 +3244,7 @@ window.IvfWebLoaded = true;
       '<div class="ivf-mv-quick">' + quickLine(it, swFilm(id) && window.IvfSw && (window.IvfSw.place(it) || {}).year) + '</div>' +
       '<div class="ivf-mv-btns">' + buttonsHtml(it) + '</div>' +
       ((it.Taglines || [])[0] ? '<div class="ivf-mv-tag">' + esc(it.Taglines[0]) + '</div>' : '') +
-      (it.Overview ? '<button type="button" class="ivf-mv-ov">' + esc(it.Overview) + '</button>' : '') +
+      (it.Overview ? '<div class="ivf-mv-ov">' + esc(it.Overview) + '</div>' : '') +
       '</div>';
     h += swRowHtml(id, 'planet') + swRowHtml(id, 'char') + swRowHtml(id, 'ship');
     if (people.length) {
@@ -3303,12 +3305,29 @@ window.IvfWebLoaded = true;
       im.onload = function () { if (!cur || cur.id !== id) return; var bd = root.querySelector('.ivf-mv-bd'); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
       im.src = url;
     }
-    // rows for the remote: buttons, overview, then each strip
+    // rows for the remote: buttons, then each strip (the description is plain text - Down goes straight to
+    // Cast & Crew, user 2026-12-02)
     var rows = [Array.prototype.slice.call(root.querySelectorAll('.ivf-mv-btn'))];
-    var ov = root.querySelector('.ivf-mv-ov'); if (ov) rows.push([ov]);
     Array.prototype.forEach.call(root.querySelectorAll('.ivf-mv-strip'), function (s) { rows.push(Array.prototype.slice.call(s.children)); });
     cur.rows = rows; cur.last = rows.map(function () { return 0; });
-    if (TV) focusAt(0, 0); // web: nothing preselected (the arrow keys start at Play)
+    if (TV) { focusAt(0, 0); predecode(cur); } // web: nothing preselected (the arrow keys start at Play)
+  }
+
+  // TV: the first Down to Cast & Crew decoded ~10 pictures (faces, scene stills) in the same frame, ~0.3 s
+  // on the Samsung. Once the page has settled they're decoded in the background, so Down only has to draw.
+  function predecode(c) {
+    setTimeout(function () {
+      if (cur !== c || !c.rows) return;
+      c.keep = [];
+      Array.prototype.forEach.call(root.querySelectorAll('.ivf-mv-strip'), function (strip) {
+        Array.prototype.slice.call(strip.querySelectorAll('[style*="background-image"]'), 0, 8).forEach(function (el) {
+          var u = (el.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];
+          if (!u || c.keep.length >= 30) return;
+          var im = new Image(); im.src = u; c.keep.push(im);
+          if (im.decode) im.decode()['catch'](function () {});
+        });
+      });
+    }, 900);
   }
 
   function focusAt(r, i) {
@@ -3318,7 +3337,9 @@ window.IvfWebLoaded = true;
     el.focus({ preventScroll: true });
     cur.last[r] = i; cur.row = r;
     var sc = root.querySelector('.ivf-mv-scroll');
-    if (r <= 1) sc.scrollTop = 0;
+    // darken with the key press, not a frame later on the scroll event
+    root.classList.toggle('ivf-mv-down', r > 0);
+    if (r === 0) sc.scrollTop = 0;
     else {
       // the first screen is the full-height header: a row is brought up near the top of the screen
       // (below the web's top bar), not just nudged in at the bottom edge
@@ -3666,11 +3687,7 @@ window.IvfWebLoaded = true;
     else if (act === 'subs') chooseTrack('subs');
     else if (act === 'info') mediaInfo();
     else if (act === 'version') { var sv = stock('select.selectSource'); if (sv) sv.focus(); }
-    else if (b.classList.contains('ivf-mv-ov')) {
-      var dlg = openDialog('<div class="ivf-mv-dtitle">' + esc(cur.item.Name) + '</div><div class="ivf-mv-info" tabindex="-1">' + esc(cur.item.Overview || '') +
-        ((cur.item.Genres || []).length ? '<span style="margin-top:' + d(10) + '">' + esc(cur.item.Genres.join(', ')) + '</span>' : '') + '</div>');
-      dlg.el.querySelector('.ivf-mv-info').focus();
-    } else if (act === 'crawl') swCrawl();
+    else if (act === 'crawl') swCrawl();
     else if (b.hasAttribute('data-sw')) { var sw = b.getAttribute('data-sw').split(':'); swDialog(sw[0], sw[1]); }
     else if (b.hasAttribute('data-person')) location.hash = '#/details?id=' + b.getAttribute('data-person') + '&serverId=' + ApiClient.serverId();
     else if (b.hasAttribute('data-go')) location.hash = '#/details?id=' + b.getAttribute('data-go') + '&serverId=' + ApiClient.serverId();
