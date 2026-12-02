@@ -93,6 +93,23 @@
         'html.ivf-shome-on .skinHeader::after,html.ivf-shome-on .skinHeader::before{display:none !important}',
       TV ? '' : 'html.ivf-shome-on #indexPage{visibility:hidden !important}' +
         'html.ivf-shome-on,html.ivf-shome-on body{overflow:hidden !important}',
+      // TV too (user 2026-12-02, "very slow after loading"): Jellyfin's own Home (~5000 px of rows and
+      // posters) sat fully drawn under ours, and the Samsung decoded and painted every hidden poster -
+      // ~10 s of painting after each start, the app lagging the whole time. Hidden, nothing of it is painted
+      // (and the browser can't move the selection into it). Our tiles still press its cards (click()).
+      TV ? 'html.ivf-shome-on #indexPage{visibility:hidden !important}' : '',
+      // TV: of Jellyfin's own Home rows only "My Media" (the library cards our tiles press) is used - the
+      // others (one held 90 films, 3000+ px) were laid out again on every Back to Home, ~0.4 s of black tiles
+      TV ? '.homeSectionsContainer > :not(:has(.card[data-type="CollectionFolder"], .card[data-type="UserView"], .card[data-type="Folder"])){display:none !important}' : '',
+      // TV: Jellyfin's backdrop layer is never seen on the TV apps (no backdrop picture is set; our pages
+      // cover it), but the theme gives it two full-width fade masks that the Samsung redrew under our
+      // pages at ~1 s a time while starting. Out of the way unless a backdrop picture is really set.
+      TV ? '.backdropContainer:not(:has(.backdropImage[style*="url("])){display:none !important}' : '',
+      TV ? 'html.ivf-shome-on .backdropContainer,html.ivf-lib-on .backdropContainer,html.ivf-movie-on .backdropContainer,' +
+        'html.ivf-show-on .backdropContainer,html.ivf-search-on .backdropContainer{display:none !important}' : '',
+      // ...and the page background is plain black there, not the theme's black-to-black gradient: a
+      // gradient covering the whole (5000 px) page had to be redrawn every time Jellyfin's hidden Home grew
+      TV ? 'html.ivf-shome-on,html.ivf-shome-on .backgroundContainer,html.ivf-lib-on,html.ivf-lib-on .backgroundContainer{background:#000 !important}' : '',
       '#ivf-shome{position:fixed;inset:0;z-index:900;background:#000;display:flex;flex-direction:column;',
       'padding:0 calc(' + d + ' * 32) calc(' + d + ' * 32);box-sizing:border-box}', // Android: 32dp sides + bottom
       '#ivf-shome.ivf-hidden{display:none}',

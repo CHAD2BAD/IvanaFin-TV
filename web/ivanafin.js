@@ -1569,6 +1569,23 @@ window.IvfWebLoaded = true;
         'html.ivf-shome-on .skinHeader::after,html.ivf-shome-on .skinHeader::before{display:none !important}',
       TV ? '' : 'html.ivf-shome-on #indexPage{visibility:hidden !important}' +
         'html.ivf-shome-on,html.ivf-shome-on body{overflow:hidden !important}',
+      // TV too (user 2026-12-02, "very slow after loading"): Jellyfin's own Home (~5000 px of rows and
+      // posters) sat fully drawn under ours, and the Samsung decoded and painted every hidden poster -
+      // ~10 s of painting after each start, the app lagging the whole time. Hidden, nothing of it is painted
+      // (and the browser can't move the selection into it). Our tiles still press its cards (click()).
+      TV ? 'html.ivf-shome-on #indexPage{visibility:hidden !important}' : '',
+      // TV: of Jellyfin's own Home rows only "My Media" (the library cards our tiles press) is used - the
+      // others (one held 90 films, 3000+ px) were laid out again on every Back to Home, ~0.4 s of black tiles
+      TV ? '.homeSectionsContainer > :not(:has(.card[data-type="CollectionFolder"], .card[data-type="UserView"], .card[data-type="Folder"])){display:none !important}' : '',
+      // TV: Jellyfin's backdrop layer is never seen on the TV apps (no backdrop picture is set; our pages
+      // cover it), but the theme gives it two full-width fade masks that the Samsung redrew under our
+      // pages at ~1 s a time while starting. Out of the way unless a backdrop picture is really set.
+      TV ? '.backdropContainer:not(:has(.backdropImage[style*="url("])){display:none !important}' : '',
+      TV ? 'html.ivf-shome-on .backdropContainer,html.ivf-lib-on .backdropContainer,html.ivf-movie-on .backdropContainer,' +
+        'html.ivf-show-on .backdropContainer,html.ivf-search-on .backdropContainer{display:none !important}' : '',
+      // ...and the page background is plain black there, not the theme's black-to-black gradient: a
+      // gradient covering the whole (5000 px) page had to be redrawn every time Jellyfin's hidden Home grew
+      TV ? 'html.ivf-shome-on,html.ivf-shome-on .backgroundContainer,html.ivf-lib-on,html.ivf-lib-on .backgroundContainer{background:#000 !important}' : '',
       '#ivf-shome{position:fixed;inset:0;z-index:900;background:#000;display:flex;flex-direction:column;',
       'padding:0 calc(' + d + ' * 32) calc(' + d + ' * 32);box-sizing:border-box}', // Android: 32dp sides + bottom
       '#ivf-shome.ivf-hidden{display:none}',
@@ -2661,6 +2678,10 @@ window.IvfWebLoaded = true;
   'use strict';
   var STYLE_ID = 'ivf-tile-style';
   var STORE = 'ivf-tile-next';
+  // TV apps: tile pictures at about the size they're drawn (a tile is ~780 px wide on a 1920 px screen).
+  // 1280 px pictures took the Samsung ~0.5 s to decode on Back to Home, the tiles black meanwhile (2026-12-02).
+  var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
+  var BD_W = TV ? 800 : 1280, SQ_W = TV ? 600 : 900;
   var next = {};      // libraryId -> { url } preloaded for the next visit
   var current = {};   // libraryId -> url shown now (avoid repeating it next time)
   var noPics = {};    // libraryId -> true when the library has no backdrops (e.g. an empty library): leave its own tile alone
@@ -2724,7 +2745,7 @@ window.IvfWebLoaded = true;
           var all = ((r && r.Items) || []).filter(function (i) { return i.ImageTags && i.ImageTags.Primary; });
           var lit = all.filter(function (i) { return !nearBlack(i); });
           return (lit.length ? lit : all).slice(0, 2).map(function (i) {
-            return ApiClient.getScaledImageUrl(i.Id, { type: 'Primary', fillWidth: 900, fillHeight: 900, quality: 90, tag: i.ImageTags.Primary });
+            return ApiClient.getScaledImageUrl(i.Id, { type: 'Primary', fillWidth: SQ_W, fillHeight: SQ_W, quality: 90, tag: i.ImageTags.Primary });
           });
         });
     }
@@ -2748,7 +2769,7 @@ window.IvfWebLoaded = true;
         if (items.urls) return items.urls.filter(function (u) { return u !== current[libId]; })[0] || items.urls[0];
         var urls = items.filter(function (i) { return i.BackdropImageTags && i.BackdropImageTags.length; })
           .map(function (i) {
-            return ApiClient.getScaledImageUrl(i.Id, { type: 'Backdrop', fillWidth: 1280, quality: 90, tag: i.BackdropImageTags[0] });
+            return ApiClient.getScaledImageUrl(i.Id, { type: 'Backdrop', fillWidth: BD_W, quality: 90, tag: i.BackdropImageTags[0] });
           });
         // Prefer one that isn't on screen right now
         return urls.filter(function (u) { return u !== current[libId]; })[0] || urls[0] || null;
@@ -3109,6 +3130,9 @@ window.IvfWebLoaded = true;
     var p = load(id).then(function (d) {
       var bd = d && d.item && (d.item.BackdropImageTags || [])[0];
       if (bd) { var im = new Image(); im.src = imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: bd }); }
+      // the title logo too (same address as render() asks for): it came ~0.2 s after the page (2026-12-02)
+      var lt = d && d.item && d.item.ImageTags && d.item.ImageTags.Logo;
+      if (lt) { var li = new Image(); li.src = imgUrl(id, 'Logo', { maxHeight: 240, tag: lt }); }
       return d;
     });
     pre = { id: id, p: p, t: Date.now() };
@@ -3536,6 +3560,7 @@ window.IvfWebLoaded = true;
     savePos();
     while (dialogs.length) closeDialog(); // (a planet card left open stayed over the next film)
     var t = ++token;
+    var from = document.activeElement; // the poster pressed (see 'from' below)
     // anything not known to be something else: cover the stock page at once (no flash)
     if (known[id] !== 0) showBlank(); else hide();
     // a known film: straight to its details (usually already fetched when its poster was selected);
@@ -3548,7 +3573,7 @@ window.IvfWebLoaded = true;
       if (!data || data.notFilm || !data.item || data.item.Type !== 'Movie') { remember(id, 0); hide(); return; }
       remember(id);
       showBlank();
-      cur = { id: id, item: data.item };
+      cur = { id: id, item: data.item, drawn: Date.now(), from: from && from !== document.body && root && !root.contains(from) ? from : null };
       render(data);
       var lp = backId === id ? lastPos[id] : null; backId = null;
       if (TV && lp && cur.rows[lp.row]) { lp.last.forEach(function (v, k) { if (k < cur.last.length) cur.last[k] = v; }); focusAt(lp.row, lp.last[lp.row] || 0); }
@@ -3680,10 +3705,24 @@ window.IvfWebLoaded = true;
     var id = detailId();
     if (id && known[id] !== 0 && !(cur && cur.id === id)) showBlank();
   }
-  window.addEventListener('ivf-nav', coverKnownNow); // forward (pushState) and Back
+  // ...and draw it then too, not only once Jellyfin has built its own hidden page (viewshow): on the Samsung
+  // that took ~1 s, the screen black meanwhile (2026-12-02)
+  window.addEventListener('ivf-nav', function () { coverKnownNow(); if (detailId()) setTimeout(check, 0); }); // forward (pushState) and Back
   window.addEventListener('hashchange', function () { coverKnownNow(); setTimeout(check, 0); });
   document.addEventListener('viewshow', function () {
-    if (cur && detailId() === cur.id) { root.classList.remove('ivf-off'); document.documentElement.classList.add('ivf-movie-on'); refresh(); return; }
+    if (cur && detailId() === cur.id) {
+      root.classList.remove('ivf-off'); document.documentElement.classList.add('ivf-movie-on');
+      // just drawn (see ivf-nav above): Jellyfin's page has only now caught up - keep ours, take the selection back
+      if (cur.drawn && Date.now() - cur.drawn < 5000) {
+        // Jellyfin notes what was selected on the page it leaves only now - our Play button, as ours was
+        // drawn first. Put the pressed poster back as that page's selection, so Back selects it again.
+        var from = cur.from;
+        var pg = from && from.isConnected && from.closest('.page');
+        if (pg && pg.activeElement && root.contains(pg.activeElement)) pg.activeElement = from;
+        keepFocus(); return;
+      }
+      refresh(); return;
+    }
     setTimeout(check, 0);
   });
   // Playback starting hides the page (the player is its own route)
@@ -6596,7 +6635,16 @@ window.IvfWebLoaded = true;
       // page for a moment - e.g. in the middle of a show's page)
       TV ? L + '.skinHeader{display:none !important}' : '',
       L + '.alphaPicker,' + L + '.alphaPickerContainer{display:none !important}',
-      TV ? L + '.ivf-lib-toolbar{display:none !important}'
+      // TV: no half-second fade-in over the blurred placeholder for each poster - Jellyfin redraws the grid
+      // on Back from a title, so already-downloaded posters went sharp -> blurred -> sharp (2026-12-02).
+      // A poster still downloading keeps its blurred placeholder until it arrives.
+      TV ? L + '.page.libraryPage .itemsContainer .lazy-image-fadein,' + L + '.page.libraryPage .itemsContainer .lazy-image-fadein-fast{-webkit-animation:none !important;animation:none !important}' : '',
+      // TV: the toolbar rows are hidden by their markup too, from the first frame - tagging them
+      // (.ivf-lib-toolbar, in update()) runs ~100+ ms after Jellyfin draws the page, and on the Samsung
+      // the view/sort/filter icons flashed up in that gap (user 2026-12-02: "old jellyfin menu")
+      TV ? L + '.ivf-lib-toolbar,' + L + '.page.libraryPage .pageTabContent > .flex.align-items-center.justify-content-center.focuscontainer-x:not(.itemsContainer),' +
+        L + '.page.libraryPage .paging,' + L + '.page.libraryPage .btnPlayAll,' + L + '.page.libraryPage .btnShuffle,' + L + '.page.libraryPage .btnSelectView,' +
+        L + '.page.libraryPage .btnSort,' + L + '.page.libraryPage .btnFilter-wrapper,' + L + '.page.libraryPage .btnNewCollection{display:none !important}'
         : L + '.btnSort,' + L + '.btnFilter,' + L + '.btnSelectView,' + L + '.btnShuffle,' + L + '.btnPlay,' + L + '.btnNewCollection{display:none !important}',
       // web (Jellyfin 12 desktop): the toolbar row in the top bar - keep the library name and the
       // Previous / Next page buttons, hide the item count, Play All, Shuffle, Filter, Sort and View settings
@@ -6727,24 +6775,51 @@ window.IvfWebLoaded = true;
   }
   // Each picture is checked once (per picture address and window size): measuring every poster on every
   // page change was one of the slowest things on the Samsung TV.
+  // All sizes are read first, then all pictures changed: reading a size straight after changing a
+  // picture made the TV lay the page out again for every poster (~0.55 s per library opened on the S90D).
   var sizeGen = 0;
   function upgradePosters(page) {
+    var imgs = [], boxes = [];
     Array.prototype.forEach.call(page.querySelectorAll('.itemsContainer .card img'), function (img) {
       var src = img.getAttribute('src');
-      if (img._ivfSeen === src + '|' + sizeGen) return;
-      var n = wantedUrl(src, img.getBoundingClientRect());
-      if (n) { img.removeAttribute('srcset'); img.setAttribute('src', n); src = n; }
-      if (n || img.getBoundingClientRect().width) img._ivfSeen = src + '|' + sizeGen; // not laid out yet: look again later
+      if (img._ivfSeen === src + '|' + sizeGen || img._ivfPend === src + '|' + sizeGen) return; // done / sharper one on its way
+      imgs.push({ el: img, src: src, r: img.getBoundingClientRect() });
     });
     Array.prototype.forEach.call(page.querySelectorAll('.itemsContainer .card .cardImageContainer'), function (box) {
       var bg = box.style.backgroundImage;
-      if (!bg || box._ivfSeen === bg + '|' + sizeGen) return;
-      var mm = /url\(["']?([^"')]+)["']?\)/.exec(bg);
-      var r = box.getBoundingClientRect();
-      var nb = mm && wantedUrl(mm[1], r);
-      if (nb) { box.style.backgroundImage = 'url("' + nb + '")'; bg = box.style.backgroundImage; }
-      if (nb || r.width) box._ivfSeen = bg + '|' + sizeGen;
+      if (!bg || box._ivfSeen === bg + '|' + sizeGen || box._ivfPend === bg + '|' + sizeGen) return;
+      boxes.push({ el: box, bg: bg, r: box.getBoundingClientRect() });
     });
+    // The sharper picture is downloaded first and swapped in once it's there: swapping the address
+    // straight away left every poster blank until its new picture arrived (2026-12-02, seen on the TV)
+    imgs.forEach(function (o) {
+      var n = wantedUrl(o.src, o.r), gen = sizeGen;
+      if (n) {
+        o.el._ivfSeen = n + '|' + gen; o.el._ivfPend = o.src + '|' + gen;
+        whenLoaded(n, function () {
+          if (o.el.getAttribute('src') !== o.src) return; // Jellyfin has put another picture in since
+          o.el.removeAttribute('srcset'); o.el.setAttribute('src', n);
+        });
+      } else if (o.r.width) o.el._ivfSeen = o.src + '|' + gen; // not laid out yet: look again later
+    });
+    boxes.forEach(function (o) {
+      var mm = /url\(["']?([^"')]+)["']?\)/.exec(o.bg), gen = sizeGen;
+      var nb = mm && wantedUrl(mm[1], o.r);
+      if (nb) {
+        var want = 'url("' + nb + '")';
+        o.el._ivfSeen = want + '|' + gen; o.el._ivfPend = o.bg + '|' + gen;
+        whenLoaded(nb, function () {
+          if (o.el.style.backgroundImage !== o.bg) return; // Jellyfin has put another picture in since
+          o.el.style.backgroundImage = want;
+          o.el._ivfSeen = o.el.style.backgroundImage + '|' + gen; // (as the browser writes it back)
+        });
+      } else if (o.r.width) o.el._ivfSeen = o.bg + '|' + gen;
+    });
+  }
+  function whenLoaded(url, fn) {
+    var im = new Image();
+    im.onload = fn; // (a failed download keeps Jellyfin's own picture)
+    im.src = url;
   }
   window.addEventListener('resize', function () {
     sizeGen++;

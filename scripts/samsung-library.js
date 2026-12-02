@@ -64,7 +64,16 @@
       // page for a moment - e.g. in the middle of a show's page)
       TV ? L + '.skinHeader{display:none !important}' : '',
       L + '.alphaPicker,' + L + '.alphaPickerContainer{display:none !important}',
-      TV ? L + '.ivf-lib-toolbar{display:none !important}'
+      // TV: no half-second fade-in over the blurred placeholder for each poster - Jellyfin redraws the grid
+      // on Back from a title, so already-downloaded posters went sharp -> blurred -> sharp (2026-12-02).
+      // A poster still downloading keeps its blurred placeholder until it arrives.
+      TV ? L + '.page.libraryPage .itemsContainer .lazy-image-fadein,' + L + '.page.libraryPage .itemsContainer .lazy-image-fadein-fast{-webkit-animation:none !important;animation:none !important}' : '',
+      // TV: the toolbar rows are hidden by their markup too, from the first frame - tagging them
+      // (.ivf-lib-toolbar, in update()) runs ~100+ ms after Jellyfin draws the page, and on the Samsung
+      // the view/sort/filter icons flashed up in that gap (user 2026-12-02: "old jellyfin menu")
+      TV ? L + '.ivf-lib-toolbar,' + L + '.page.libraryPage .pageTabContent > .flex.align-items-center.justify-content-center.focuscontainer-x:not(.itemsContainer),' +
+        L + '.page.libraryPage .paging,' + L + '.page.libraryPage .btnPlayAll,' + L + '.page.libraryPage .btnShuffle,' + L + '.page.libraryPage .btnSelectView,' +
+        L + '.page.libraryPage .btnSort,' + L + '.page.libraryPage .btnFilter-wrapper,' + L + '.page.libraryPage .btnNewCollection{display:none !important}'
         : L + '.btnSort,' + L + '.btnFilter,' + L + '.btnSelectView,' + L + '.btnShuffle,' + L + '.btnPlay,' + L + '.btnNewCollection{display:none !important}',
       // web (Jellyfin 12 desktop): the toolbar row in the top bar - keep the library name and the
       // Previous / Next page buttons, hide the item count, Play All, Shuffle, Filter, Sort and View settings
@@ -195,24 +204,51 @@
   }
   // Each picture is checked once (per picture address and window size): measuring every poster on every
   // page change was one of the slowest things on the Samsung TV.
+  // All sizes are read first, then all pictures changed: reading a size straight after changing a
+  // picture made the TV lay the page out again for every poster (~0.55 s per library opened on the S90D).
   var sizeGen = 0;
   function upgradePosters(page) {
+    var imgs = [], boxes = [];
     Array.prototype.forEach.call(page.querySelectorAll('.itemsContainer .card img'), function (img) {
       var src = img.getAttribute('src');
-      if (img._ivfSeen === src + '|' + sizeGen) return;
-      var n = wantedUrl(src, img.getBoundingClientRect());
-      if (n) { img.removeAttribute('srcset'); img.setAttribute('src', n); src = n; }
-      if (n || img.getBoundingClientRect().width) img._ivfSeen = src + '|' + sizeGen; // not laid out yet: look again later
+      if (img._ivfSeen === src + '|' + sizeGen || img._ivfPend === src + '|' + sizeGen) return; // done / sharper one on its way
+      imgs.push({ el: img, src: src, r: img.getBoundingClientRect() });
     });
     Array.prototype.forEach.call(page.querySelectorAll('.itemsContainer .card .cardImageContainer'), function (box) {
       var bg = box.style.backgroundImage;
-      if (!bg || box._ivfSeen === bg + '|' + sizeGen) return;
-      var mm = /url\(["']?([^"')]+)["']?\)/.exec(bg);
-      var r = box.getBoundingClientRect();
-      var nb = mm && wantedUrl(mm[1], r);
-      if (nb) { box.style.backgroundImage = 'url("' + nb + '")'; bg = box.style.backgroundImage; }
-      if (nb || r.width) box._ivfSeen = bg + '|' + sizeGen;
+      if (!bg || box._ivfSeen === bg + '|' + sizeGen || box._ivfPend === bg + '|' + sizeGen) return;
+      boxes.push({ el: box, bg: bg, r: box.getBoundingClientRect() });
     });
+    // The sharper picture is downloaded first and swapped in once it's there: swapping the address
+    // straight away left every poster blank until its new picture arrived (2026-12-02, seen on the TV)
+    imgs.forEach(function (o) {
+      var n = wantedUrl(o.src, o.r), gen = sizeGen;
+      if (n) {
+        o.el._ivfSeen = n + '|' + gen; o.el._ivfPend = o.src + '|' + gen;
+        whenLoaded(n, function () {
+          if (o.el.getAttribute('src') !== o.src) return; // Jellyfin has put another picture in since
+          o.el.removeAttribute('srcset'); o.el.setAttribute('src', n);
+        });
+      } else if (o.r.width) o.el._ivfSeen = o.src + '|' + gen; // not laid out yet: look again later
+    });
+    boxes.forEach(function (o) {
+      var mm = /url\(["']?([^"')]+)["']?\)/.exec(o.bg), gen = sizeGen;
+      var nb = mm && wantedUrl(mm[1], o.r);
+      if (nb) {
+        var want = 'url("' + nb + '")';
+        o.el._ivfSeen = want + '|' + gen; o.el._ivfPend = o.bg + '|' + gen;
+        whenLoaded(nb, function () {
+          if (o.el.style.backgroundImage !== o.bg) return; // Jellyfin has put another picture in since
+          o.el.style.backgroundImage = want;
+          o.el._ivfSeen = o.el.style.backgroundImage + '|' + gen; // (as the browser writes it back)
+        });
+      } else if (o.r.width) o.el._ivfSeen = o.bg + '|' + gen;
+    });
+  }
+  function whenLoaded(url, fn) {
+    var im = new Image();
+    im.onload = fn; // (a failed download keeps Jellyfin's own picture)
+    im.src = url;
   }
   window.addEventListener('resize', function () {
     sizeGen++;

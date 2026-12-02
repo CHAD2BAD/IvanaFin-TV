@@ -5,6 +5,10 @@
   'use strict';
   var STYLE_ID = 'ivf-tile-style';
   var STORE = 'ivf-tile-next';
+  // TV apps: tile pictures at about the size they're drawn (a tile is ~780 px wide on a 1920 px screen).
+  // 1280 px pictures took the Samsung ~0.5 s to decode on Back to Home, the tiles black meanwhile (2026-12-02).
+  var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
+  var BD_W = TV ? 800 : 1280, SQ_W = TV ? 600 : 900;
   var next = {};      // libraryId -> { url } preloaded for the next visit
   var current = {};   // libraryId -> url shown now (avoid repeating it next time)
   var noPics = {};    // libraryId -> true when the library has no backdrops (e.g. an empty library): leave its own tile alone
@@ -68,7 +72,7 @@
           var all = ((r && r.Items) || []).filter(function (i) { return i.ImageTags && i.ImageTags.Primary; });
           var lit = all.filter(function (i) { return !nearBlack(i); });
           return (lit.length ? lit : all).slice(0, 2).map(function (i) {
-            return ApiClient.getScaledImageUrl(i.Id, { type: 'Primary', fillWidth: 900, fillHeight: 900, quality: 90, tag: i.ImageTags.Primary });
+            return ApiClient.getScaledImageUrl(i.Id, { type: 'Primary', fillWidth: SQ_W, fillHeight: SQ_W, quality: 90, tag: i.ImageTags.Primary });
           });
         });
     }
@@ -92,7 +96,7 @@
         if (items.urls) return items.urls.filter(function (u) { return u !== current[libId]; })[0] || items.urls[0];
         var urls = items.filter(function (i) { return i.BackdropImageTags && i.BackdropImageTags.length; })
           .map(function (i) {
-            return ApiClient.getScaledImageUrl(i.Id, { type: 'Backdrop', fillWidth: 1280, quality: 90, tag: i.BackdropImageTags[0] });
+            return ApiClient.getScaledImageUrl(i.Id, { type: 'Backdrop', fillWidth: BD_W, quality: 90, tag: i.BackdropImageTags[0] });
           });
         // Prefer one that isn't on screen right now
         return urls.filter(function (u) { return u !== current[libId]; })[0] || urls[0] || null;

@@ -242,6 +242,9 @@
     var p = load(id).then(function (d) {
       var bd = d && d.item && (d.item.BackdropImageTags || [])[0];
       if (bd) { var im = new Image(); im.src = imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: bd }); }
+      // the title logo too (same address as render() asks for): it came ~0.2 s after the page (2026-12-02)
+      var lt = d && d.item && d.item.ImageTags && d.item.ImageTags.Logo;
+      if (lt) { var li = new Image(); li.src = imgUrl(id, 'Logo', { maxHeight: 240, tag: lt }); }
       return d;
     });
     pre = { id: id, p: p, t: Date.now() };
@@ -669,6 +672,7 @@
     savePos();
     while (dialogs.length) closeDialog(); // (a planet card left open stayed over the next film)
     var t = ++token;
+    var from = document.activeElement; // the poster pressed (see 'from' below)
     // anything not known to be something else: cover the stock page at once (no flash)
     if (known[id] !== 0) showBlank(); else hide();
     // a known film: straight to its details (usually already fetched when its poster was selected);
@@ -681,7 +685,7 @@
       if (!data || data.notFilm || !data.item || data.item.Type !== 'Movie') { remember(id, 0); hide(); return; }
       remember(id);
       showBlank();
-      cur = { id: id, item: data.item };
+      cur = { id: id, item: data.item, drawn: Date.now(), from: from && from !== document.body && root && !root.contains(from) ? from : null };
       render(data);
       var lp = backId === id ? lastPos[id] : null; backId = null;
       if (TV && lp && cur.rows[lp.row]) { lp.last.forEach(function (v, k) { if (k < cur.last.length) cur.last[k] = v; }); focusAt(lp.row, lp.last[lp.row] || 0); }
@@ -813,10 +817,24 @@
     var id = detailId();
     if (id && known[id] !== 0 && !(cur && cur.id === id)) showBlank();
   }
-  window.addEventListener('ivf-nav', coverKnownNow); // forward (pushState) and Back
+  // ...and draw it then too, not only once Jellyfin has built its own hidden page (viewshow): on the Samsung
+  // that took ~1 s, the screen black meanwhile (2026-12-02)
+  window.addEventListener('ivf-nav', function () { coverKnownNow(); if (detailId()) setTimeout(check, 0); }); // forward (pushState) and Back
   window.addEventListener('hashchange', function () { coverKnownNow(); setTimeout(check, 0); });
   document.addEventListener('viewshow', function () {
-    if (cur && detailId() === cur.id) { root.classList.remove('ivf-off'); document.documentElement.classList.add('ivf-movie-on'); refresh(); return; }
+    if (cur && detailId() === cur.id) {
+      root.classList.remove('ivf-off'); document.documentElement.classList.add('ivf-movie-on');
+      // just drawn (see ivf-nav above): Jellyfin's page has only now caught up - keep ours, take the selection back
+      if (cur.drawn && Date.now() - cur.drawn < 5000) {
+        // Jellyfin notes what was selected on the page it leaves only now - our Play button, as ours was
+        // drawn first. Put the pressed poster back as that page's selection, so Back selects it again.
+        var from = cur.from;
+        var pg = from && from.isConnected && from.closest('.page');
+        if (pg && pg.activeElement && root.contains(pg.activeElement)) pg.activeElement = from;
+        keepFocus(); return;
+      }
+      refresh(); return;
+    }
     setTimeout(check, 0);
   });
   // Playback starting hides the page (the player is its own route)
