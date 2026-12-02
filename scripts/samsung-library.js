@@ -23,7 +23,7 @@
   }
   var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
   // Samsung: FLAC never plays - the song sits at 0:00 marked as playing (tested 2026-12-02: FLAC with and
-  // without cover art never starts; MP3, M4A, OGG play). 74% of the music is FLAC. Jellyfin counts FLAC as
+  // without cover art never starts; MP3, M4A, OGG play). Jellyfin counts FLAC as
   // playable on every Tizen TV without asking, so it's taken out of the TV's list of formats it plays as they
   // are: the server converts those songs (AAC) instead.
   if (typeof tizen !== 'undefined' && !window.__ivfNoFlac) {

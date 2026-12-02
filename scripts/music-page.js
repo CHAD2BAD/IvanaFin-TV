@@ -1184,9 +1184,9 @@
       else if (b.items) {
         var by = b.items.filter(function (a) { return a.ImageTags && a.ImageTags.Primary; }).sort(function (x, y) { return (y.ProductionYear || 0) - (x.ProductionYear || 0); });
         var fresh = by.filter(function (a) { return !used[a.Id] && !used[a.ImageTags.Primary]; });
-        // (and by artist where there's a choice: Bully and BULLY EP are two pictures of the same photo, round 12)
+        // (and by artist where there's a choice: an album and its EP can have two pictures of the same photo, round 12)
         var a0 = fresh.filter(function (a) { return !used['ar:' + (a.AlbumArtist || '')]; })[0] || fresh[0] || by[0];
-        if (a0) { used[a0.Id] = used[a0.ImageTags.Primary] = used['ar:' + (a0.AlbumArtist || '')] = 1; pic = cover(a0, 160); } // (by picture too: Bully and BULLY EP share a cover)
+        if (a0) { used[a0.Id] = used[a0.ImageTags.Primary] = used['ar:' + (a0.AlbumArtist || '')] = 1; pic = cover(a0, 160); } // (by picture too: two albums can share a cover)
       }
       else if (b.artists) { cls += ' ar'; var a = b.artists[0]; pic = a.ImageTags && a.ImageTags.Primary ? imgUrl(a.Id, 'Primary', { maxWidth: 160, tag: a.ImageTags.Primary }) : ''; }
       return '<button type="button" class="fx bw" data-k="browse:' + b.k + '" style="--bwc:' + huePal(b.hue).tile + '"><span>' + esc(b.name) + '</span><span class="' + cls + '"' + bgi(pic) + '>' + c + '</span></button>';
