@@ -428,15 +428,19 @@
   }
   // Rotten Tomatoes critics score for a show (Jellyfin has none for series): asked from Seerr through
   // Jellyfin Enhanced by the show's TMDB id, kept per show; the info line is redrawn when it arrives
-  var showCritic = {};
+  // (kept on the TV / browser too, so the line is whole from the first frame - it arrived ~1 s late and the
+  // line moved over; still asked once per visit in case it changed - round 12)
+  var CRITIC_KEY = 'ivf-show-rt', showCritic = {}, criticAsked = {};
+  try { showCritic = JSON.parse(localStorage.getItem(CRITIC_KEY) || '{}') || {}; } catch (e) { showCritic = {}; }
   function loadCritic(st) {
     var s = st.series, tmdb = s.ProviderIds && (s.ProviderIds.Tmdb || s.ProviderIds.tmdb);
-    if (!tmdb || s.Id in showCritic) return;
-    showCritic[s.Id] = null;
+    if (!tmdb || criticAsked[s.Id]) return;
+    criticAsked[s.Id] = 1;
     ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('/JellyfinEnhanced/jellyseerr/tv/' + tmdb + '/ratings'), dataType: 'json' }).then(function (r) {
       var rt = r && (r.rt || r);
-      if (!rt || rt.criticsScore == null) return;
+      if (!rt || rt.criticsScore == null || showCritic[s.Id] === rt.criticsScore) return;
       showCritic[s.Id] = rt.criticsScore;
+      try { localStorage.setItem(CRITIC_KEY, JSON.stringify(showCritic)); } catch (e) {}
       var q = st.page && st.page.querySelector('.ivf-tvs-quick');
       if (!q) return;
       var era = q.querySelector('.ivf-tvs-era');
@@ -805,6 +809,15 @@
         focusEl(lastTarget(st));
       }, ms);
     });
+    // ...and straight away when it does (the checks above left Play unselected for up to 0.3 s - round 12)
+    var until = Date.now() + 1600;
+    function guard(e) {
+      if (Date.now() > until || state !== st || shownId !== st.id) { document.removeEventListener('focusin', guard, true); return; }
+      var t = e.target;
+      if (!t || !t.closest || !t.closest('.mainAnimatedPages') || document.querySelector('.ivf-dialog')) return;
+      focusEl(lastTarget(st));
+    }
+    document.addEventListener('focusin', guard, true);
   }
 
   function check() {

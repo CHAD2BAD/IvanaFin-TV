@@ -274,6 +274,37 @@
   });
 
   // ---- tabs --------------------------------------------------------------------------------------
+  // TV: the rows (and the first row's posters, the header picture and its ratings) start loading as soon as
+  // the Discover button on Home is selected - opened without it, the Samsung showed empty rows ~1.3 s, then
+  // grey poster boxes, then the picture (~2.5 s in all; round 12, 2026-12-02). Kept 60 s, used once.
+  var ahead = {}; // row path -> { p: promise, t: time }
+  function rowGet(path) {
+    var a = ahead[path]; delete ahead[path];
+    return a && Date.now() - a.t < 60000 ? a.p : get(path, { page: 1 });
+  }
+  function prefetch() {
+    if (shown || typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId()) return;
+    ROWS.forEach(function (r, ri) {
+      if (ahead[r.path] && Date.now() - ahead[r.path].t < 60000) return;
+      var p = get(r.path, { page: 1 });
+      ahead[r.path] = { p: p, t: Date.now() };
+      p.then(function (res) {
+        if (ri !== 0) return;
+        var items = ((res && res.results) || []).filter(function (i) { return i.posterPath; });
+        items.slice(0, 8).forEach(function (i) { var im = new Image(); im.src = IMG + 'w342' + i.posterPath; });
+        if (items[0]) {
+          if (items[0].backdropPath) { var b = new Image(); b.src = IMG + 'w1280' + items[0].backdropPath; }
+          fetchCritic(items[0]);
+        }
+      }, function () { if (ahead[r.path] && ahead[r.path].p === p) delete ahead[r.path]; });
+    });
+  }
+  var preTimer = 0;
+  if (TV) document.addEventListener('focusin', function (e) {
+    clearTimeout(preTimer);
+    var b = e.target.closest && e.target.closest('.ivf-sh-btn[data-act="discover"]');
+    if (b) preTimer = setTimeout(function () { if (document.activeElement === b) prefetch(); }, 250);
+  }, true);
   function buildDiscover() {
     var el = document.createElement('div');
     el.className = 'ivf-dsc-content';
@@ -284,7 +315,7 @@
       row.className = 'ivf-dsc-row';
       row.innerHTML = '<h3>' + esc(r.title) + '</h3><div class="ivf-dsc-strip"></div>';
       scroll.appendChild(row);
-      get(r.path, { page: 1 }).then(function (res) {
+      rowGet(r.path).then(function (res) {
         var items = ((res && res.results) || []).filter(function (i) { return i.posterPath; });
         var strip = row.querySelector('.ivf-dsc-strip');
         strip.innerHTML = items.map(function (i) { return cardHtml(i, r.type); }).join('');
@@ -1293,7 +1324,7 @@
   // a different user signs in: start Discover afresh
   document.addEventListener('viewshow', function () {
     var uid = typeof ApiClient !== 'undefined' && ApiClient.getCurrentUserId && ApiClient.getCurrentUserId();
-    if (uid && window.IvfDiscover._uid && uid !== window.IvfDiscover._uid) { cache = {}; heroFor = null; tab = 0; reqCache = {}; closeAllDetails(); }
+    if (uid && window.IvfDiscover._uid && uid !== window.IvfDiscover._uid) { cache = {}; heroFor = null; tab = 0; reqCache = {}; ahead = {}; closeAllDetails(); }
     window.IvfDiscover._uid = uid;
   });
   // Discover grids: mark a scrolled grid so its top fades out under the tabs (CSS .ivf-dsc-scd, beta round 6)

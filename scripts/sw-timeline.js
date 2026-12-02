@@ -53,15 +53,46 @@
     return m ? m[1].toLowerCase() : null;
   }
   // Is this library mostly Star Wars? Then every title's place, read once per library
+  // What each library was found to be, kept on this TV / browser: the first visit after an app start
+  // waited on two server reads before the Order button went in, and the grid jumped down under it
+  // (round 12, 2026-12-02). The kept answer is used at once; a fresh one is read behind it.
+  var CACHE = 'ivf-swt-libs';
+  function cacheAll() { try { return JSON.parse(localStorage.getItem(CACHE) || '{}') || {}; } catch (e) { return {}; } }
+  function pack(map) { return map ? { m: map, d: map._dates || {} } : 0; }
+  function unpack(c) {
+    if (!c || !c.m) return null;
+    var map = {};
+    Object.keys(c.m).forEach(function (k) { map[k] = c.m[k]; });
+    Object.defineProperty(map, '_dates', { value: c.d || {} });
+    return map;
+  }
   function load(id) {
     if (libs[id]) return libs[id];
+    var all = cacheAll(), had = Object.prototype.hasOwnProperty.call(all, id);
+    var fresh = read(id);
+    if (!had) return (libs[id] = fresh.then(function (map) { keep(id, map); return map; }, function () { delete libs[id]; return null; }));
+    var old = JSON.stringify(all[id]);
+    libs[id] = Promise.resolve(unpack(all[id]));
+    fresh.then(function (map) {
+      keep(id, map);
+      if (JSON.stringify(pack(map)) === old) return;
+      libs[id] = Promise.resolve(map);
+      apply._grid = null; // (redo the page with the new answer)
+      setTimeout(check, 0);
+    }, function () {});
+    return libs[id];
+  }
+  function keep(id, map) {
+    try { var all = cacheAll(); all[id] = pack(map); localStorage.setItem(CACHE, JSON.stringify(all)); } catch (e) {}
+  }
+  function read(id) {
     var uid = ApiClient.getCurrentUserId(), sw = window.IvfSw;
-    if (!sw) return Promise.resolve(null);
+    if (!sw) return Promise.reject(new Error('IvfSw not loaded')); // (not kept: try again next time)
     function items(q) {
       return ApiClient.getJSON(ApiClient.getUrl('/Users/' + uid + '/Items', Object.assign({ ParentId: id, Recursive: true, IncludeItemTypes: 'Movie,Series', Fields: 'ProviderIds,PremiereDate', EnableImages: false, EnableUserData: false }, q)))
         .then(function (r) { return (r && r.Items) || []; });
     }
-    libs[id] = items({ SortBy: 'Random', Limit: 60 }).then(function (sample) {
+    return items({ SortBy: 'Random', Limit: 60 }).then(function (sample) {
       var n = sample.filter(function (x) { return sw.place(x); }).length;
       if (n < 3 || n < sample.length * 0.75) return null;
       return items({}).then(function (all) {
@@ -75,8 +106,7 @@
         });
         return map;
       });
-    })['catch'](function () { delete libs[id]; return null; });
-    return libs[id];
+    });
   }
 
   function onStarWarsPage() { return !!(libId && data && hashLib() === libId); }

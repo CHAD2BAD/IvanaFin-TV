@@ -61,6 +61,9 @@
       '.appfooter{visibility:hidden !important;pointer-events:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}',
       // Jellyfin's own pages underneath are never seen: don't let the TV keep drawing them
       'html.ivf-music-on .mainAnimatedPages,html.ivf-music-on .backdropContainer{visibility:hidden !important}',
+      // TV: not laid out either - Jellyfin's Music library page and the album page Music sits on were built and
+      // laid out underneath, the Samsung busy ~3 s after Ok with Music black meanwhile (round 12, 2026-12-02)
+      TV ? 'html.ivf-music-on .mainAnimatedPages{display:none !important}' : '',
       'html.ivf-music-on header.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root,html.ivf-music-on .alphaPicker-fixed-right,html.ivf-music-on .alphaPicker{display:none !important}',
       TV ? 'html.ivf-music-on .skinHeader{display:none !important}'
         : 'html.ivf-music-on .skinHeader,html.ivf-music-on header.MuiAppBar-root{z-index:950 !important;background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}' +
@@ -828,6 +831,19 @@
     return ApiClient.getJSON(ApiClient.getUrl('/Artists/AlbumArtists', { ParentId: lib.id, userId: uid(), SortBy: 'SortName', Fields: 'PrimaryImageAspectRatio', ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop' }))
       .then(function (r) { return (r && r.Items) || []; }, function () { return []; });
   }
+  // TV: Music's Home (5 server reads, ~2 s on the Samsung - a blank page and a spinner) starts loading as
+  // soon as the Music tile on Home is selected, so it is mostly there when Ok is pressed (round 12, 2026-12-02)
+  var homeP = null, homeAt = 0, preTimer = 0;
+  function preloadHome() {
+    if (home || homeP || isOpen || typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId()) return;
+    homeP = loadHome().then(function () { homeP = null; if (!isOpen) homeAt = Date.now(); }, function () { homeP = null; });
+  }
+  if (TV) document.addEventListener('focusin', function (e) {
+    clearTimeout(preTimer);
+    var t = e.target.closest && e.target.closest('.ivf-sh-tile[data-id]');
+    if (!t || t.getAttribute('data-id') !== (lib.id || store('ivf-music-lib'))) return;
+    preTimer = setTimeout(function () { if (document.activeElement === t) preloadHome(); }, 250);
+  }, true);
   function loadHome() {
     return libraryId().then(function (id) {
       if (!id) { home = { liked: 0, recent: [], added: [], all: [], artists: [] }; return; }
@@ -2142,7 +2158,9 @@
     if (!barTimer) barTimer = setInterval(refresh, TV ? 1000 : 500);
     shown = {}; refresh();
     if (home) pickShortcuts();
-    var ready = home ? Promise.resolve() : loadHome();
+    if (home && homeAt && Date.now() - homeAt > 300000) home = null; // (fetched ahead long ago: fresh)
+    homeAt = 0;
+    var ready = home ? Promise.resolve() : (homeP || loadHome());
     ready.then(function () {
       // a reload: back to the Music page you were on
       var saved = first ? readState() : null;
@@ -2219,6 +2237,8 @@
       open(null); return;
     }
     var id = r.details;
+    // the Home tile came straight to this album's address (homePath below): Music's Home, not the album
+    if (homeVia && id === homeVia) { homeVia = null; homeHash = location.hash; open(null); return; }
     if (known[id]) open(id);
     ApiClient.getItem(uid(), id).then(function (item) {
       if (t !== token) return;
@@ -2373,9 +2393,25 @@
     if (!e.target.closest('.headerBackButton, header.MuiAppBar-root button[aria-label="Back"]')) return;
     if (stepBack()) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
   }, true);
-  window.IvfMusic = { pm: pm, state: playState, refresh: refresh, view: function () { return view; } };
+  // TV Home tile (home-grid.js): Music's Home opened straight on an album's address - the address Music
+  // swaps to anyway - so Jellyfin never builds its own Music library page (Albums tab, A-Z strip) underneath:
+  // that kept the Samsung busy ~0.9 s before Music could show (round 12, 2026-12-02). Only once Home's data
+  // is there (selecting the tile fetches it); null: open the library as before.
+  var homeVia = null;
+  function homePath(libId) {
+    var any = home && (home.recent[0] || home.all[0]);
+    if (!TV || isOpen || !any || !libId || libId !== lib.id) return null;
+    known[any.Id] = 1;
+    homeVia = String(any.Id).toLowerCase();
+    return '/details?id=' + any.Id + '&serverId=' + ApiClient.serverId();
+  }
+  window.IvfMusic = { pm: pm, state: playState, refresh: refresh, view: function () { return view; }, homePath: homePath };
   window.addEventListener('hashchange', function () { setTimeout(check, 0); });
   document.addEventListener('viewshow', function () { setTimeout(check, 0); });
+  // the moment the address changes (forward is a pushState: no hashchange), not once Jellyfin has drawn
+  // its own Music page (viewshow, ~0.45 s later on the Samsung): that page - Albums / Suggestions tabs and
+  // the A-Z strip - showed in between (round 12, 2026-12-02). Same hook as movie-page.js / series-page.js.
+  window.addEventListener('ivf-nav', function () { if (route()) check(); });
   check();
 })();
 

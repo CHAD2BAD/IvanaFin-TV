@@ -24,6 +24,25 @@
   var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
   var STYLE_ID = 'ivf-slib-style';
 
+  // TV: Jellyfin's picture loader empties every poster it sees leave the screen - also when its whole page
+  // is only hidden behind the next one (a film or show page), so Back to a library showed blurred
+  // placeholders for ~1.8 s while the posters loaded again (round 12, 2026-12-02). Posters on a hidden
+  // page now keep their picture; scrolling a long page still frees the ones far away, as before.
+  if (TV && window.IntersectionObserver && !window.__ivfIoKeep) {
+    window.__ivfIoKeep = true;
+    var IO = window.IntersectionObserver;
+    var KeepIO = function (cb, opts) {
+      return new IO(function (entries, obs) {
+        var keep = entries.filter(function (en) {
+          return en.isIntersecting || !en.target.closest || !en.target.closest('.page.hide');
+        });
+        if (keep.length) cb(keep, obs);
+      }, opts);
+    };
+    KeepIO.prototype = IO.prototype;
+    window.IntersectionObserver = KeepIO;
+  }
+
   var COLS = TV ? 5 : 7; // web: smaller posters, 7 per row (same ~72% density as its other pages)
   function addStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -199,8 +218,14 @@
     var w = Math.ceil(box.width * dpr / 100) * 100, h = Math.ceil(box.height * dpr / 100) * 100;
     var m = /[?&](?:fillWidth|maxWidth|width)=(\d+)/i.exec(url);
     if (m && +m[1] >= w) return null; // already sharp enough
-    var u = url.replace(/([?&])(fillWidth|fillHeight|maxWidth|maxHeight|width|height)=\d+&?/gi, '$1').replace(/[?&]$/, '');
-    return u + (u.indexOf('?') < 0 ? '?' : '&') + 'fillWidth=' + w + '&fillHeight=' + h;
+    // (by parameter: a regex taking "&" with each match skipped the next one - fillHeight came out twice,
+    // a new address the TV downloaded again on every Back, round 12)
+    var i = url.indexOf('?'), base = i < 0 ? url : url.slice(0, i);
+    var ps = i < 0 ? [] : url.slice(i + 1).split('&').filter(function (p) {
+      return p && !/^(fillWidth|fillHeight|maxWidth|maxHeight|width|height)=/i.test(p);
+    });
+    ps.push('fillWidth=' + w, 'fillHeight=' + h);
+    return base + '?' + ps.join('&');
   }
   // Each picture is checked once (per picture address and window size): measuring every poster on every
   // page change was one of the slowest things on the Samsung TV.

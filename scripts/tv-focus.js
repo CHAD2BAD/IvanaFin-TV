@@ -26,6 +26,7 @@
   function focusDetail() {
     if (!/^#\/details/.test(location.hash)) return;
     if (document.documentElement.classList.contains('ivf-movie-on')) return; // IvanaFin's own film page
+    if (document.documentElement.classList.contains('ivf-music-on')) return; // Music's album pages (measuring the hidden page cost ~0.1 s)
     if (!nothingFocused()) return;
     var page = document.querySelector('.itemDetailPage:not(.hide)');
     if (!page) return;

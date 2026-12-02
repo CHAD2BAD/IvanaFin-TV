@@ -366,6 +366,37 @@ window.IvfWebLoaded = true;
   });
 
   // ---- tabs --------------------------------------------------------------------------------------
+  // TV: the rows (and the first row's posters, the header picture and its ratings) start loading as soon as
+  // the Discover button on Home is selected - opened without it, the Samsung showed empty rows ~1.3 s, then
+  // grey poster boxes, then the picture (~2.5 s in all; round 12, 2026-12-02). Kept 60 s, used once.
+  var ahead = {}; // row path -> { p: promise, t: time }
+  function rowGet(path) {
+    var a = ahead[path]; delete ahead[path];
+    return a && Date.now() - a.t < 60000 ? a.p : get(path, { page: 1 });
+  }
+  function prefetch() {
+    if (shown || typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId()) return;
+    ROWS.forEach(function (r, ri) {
+      if (ahead[r.path] && Date.now() - ahead[r.path].t < 60000) return;
+      var p = get(r.path, { page: 1 });
+      ahead[r.path] = { p: p, t: Date.now() };
+      p.then(function (res) {
+        if (ri !== 0) return;
+        var items = ((res && res.results) || []).filter(function (i) { return i.posterPath; });
+        items.slice(0, 8).forEach(function (i) { var im = new Image(); im.src = IMG + 'w342' + i.posterPath; });
+        if (items[0]) {
+          if (items[0].backdropPath) { var b = new Image(); b.src = IMG + 'w1280' + items[0].backdropPath; }
+          fetchCritic(items[0]);
+        }
+      }, function () { if (ahead[r.path] && ahead[r.path].p === p) delete ahead[r.path]; });
+    });
+  }
+  var preTimer = 0;
+  if (TV) document.addEventListener('focusin', function (e) {
+    clearTimeout(preTimer);
+    var b = e.target.closest && e.target.closest('.ivf-sh-btn[data-act="discover"]');
+    if (b) preTimer = setTimeout(function () { if (document.activeElement === b) prefetch(); }, 250);
+  }, true);
   function buildDiscover() {
     var el = document.createElement('div');
     el.className = 'ivf-dsc-content';
@@ -376,7 +407,7 @@ window.IvfWebLoaded = true;
       row.className = 'ivf-dsc-row';
       row.innerHTML = '<h3>' + esc(r.title) + '</h3><div class="ivf-dsc-strip"></div>';
       scroll.appendChild(row);
-      get(r.path, { page: 1 }).then(function (res) {
+      rowGet(r.path).then(function (res) {
         var items = ((res && res.results) || []).filter(function (i) { return i.posterPath; });
         var strip = row.querySelector('.ivf-dsc-strip');
         strip.innerHTML = items.map(function (i) { return cardHtml(i, r.type); }).join('');
@@ -1385,7 +1416,7 @@ window.IvfWebLoaded = true;
   // a different user signs in: start Discover afresh
   document.addEventListener('viewshow', function () {
     var uid = typeof ApiClient !== 'undefined' && ApiClient.getCurrentUserId && ApiClient.getCurrentUserId();
-    if (uid && window.IvfDiscover._uid && uid !== window.IvfDiscover._uid) { cache = {}; heroFor = null; tab = 0; reqCache = {}; closeAllDetails(); }
+    if (uid && window.IvfDiscover._uid && uid !== window.IvfDiscover._uid) { cache = {}; heroFor = null; tab = 0; reqCache = {}; ahead = {}; closeAllDetails(); }
     window.IvfDiscover._uid = uid;
   });
   // Discover grids: mark a scrolled grid so its top fades out under the tabs (CSS .ivf-dsc-scd, beta round 6)
@@ -2117,6 +2148,9 @@ window.IvfWebLoaded = true;
       if (btn.getAttribute('data-act') === 'discover') { openDiscover(0); return; } // Back returns to this tile
       if (btn.getAttribute('data-act') === 'games') { openGames(); return; }
       var want = btn.getAttribute('data-id'), tries = 0;
+      // Music (TV): straight to Music's Home, without Jellyfin's own Music library page (music-page.js)
+      var mu = window.IvfMusic && window.IvfMusic.homePath && window.IvfMusic.homePath(want);
+      if (mu) { leave(); go(mu); return; }
       (function openLib() {
         var card = webLibraryCards().filter(function (c) { return c.getAttribute('data-id') === want; })[0];
         var action = card && (card.querySelector('.itemAction') || card);
@@ -3237,7 +3271,7 @@ window.IvfWebLoaded = true;
     if (data.similar.length) {
       h += '<section class="ivf-mv-row"><h3>More Like This</h3><div class="ivf-mv-strip">' + data.similar.map(function (s) {
         var pic = s.ImageTags && s.ImageTags.Primary ? imgUrl(s.Id, 'Primary', { maxHeight: 600, tag: s.ImageTags.Primary }) : '';
-        return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + s.Id + '"><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
+        return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + s.Id + '"' + (s.Type === 'Movie' ? ' data-mv="1"' : '') + '><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
           '<div class="t">' + esc(s.Name) + '</div><div class="s">' + (s.ProductionYear || '') + '</div></button>';
       }).join('') + '</div></section>';
     }
@@ -3599,6 +3633,16 @@ window.IvfWebLoaded = true;
         focusAt(r, (cur.last || [])[r] || 0);
       }, ms);
     });
+    // ...and straight away when it does (the checks above left Play unselected for up to 0.3 s - round 12)
+    var c0 = cur, until = Date.now() + 1600;
+    function guard(e) {
+      if (Date.now() > until || cur !== c0 || !cur || root.classList.contains('ivf-off')) { document.removeEventListener('focusin', guard, true); return; }
+      var t = e.target;
+      if (!t || !t.closest || !t.closest('.mainAnimatedPages') || dialogs.length || !cur.rows) return;
+      var r = cur.row || 0;
+      focusAt(r, (cur.last || [])[r] || 0);
+    }
+    document.addEventListener('focusin', guard, true);
   }
   // Coming back to the page (e.g. after playback): refresh progress / buttons, keep the selection
   function refresh() {
@@ -3694,6 +3738,14 @@ window.IvfWebLoaded = true;
   var preTimer = null;
   document.addEventListener('focusin', function (e) {
     clearTimeout(preTimer);
+    // (More Like This on a film page too: picked without it, the next film's page was black ~0.5-1 s - round 12)
+    var g = TV && e.target.closest && e.target.closest('.ivf-mv-poster[data-mv][data-go]');
+    if (g) {
+      var gid = g.getAttribute('data-go');
+      remember(gid);
+      preTimer = setTimeout(function () { if (document.activeElement === e.target) film(gid); }, 450);
+      return;
+    }
     var c = e.target.closest && e.target.closest('[data-type="Movie"][data-id]');
     if (!TV || !c || c.closest('#' + ROOT_ID)) return;
     remember(c.getAttribute('data-id'));
@@ -3795,6 +3847,9 @@ window.IvfWebLoaded = true;
       '.appfooter{visibility:hidden !important;pointer-events:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}',
       // Jellyfin's own pages underneath are never seen: don't let the TV keep drawing them
       'html.ivf-music-on .mainAnimatedPages,html.ivf-music-on .backdropContainer{visibility:hidden !important}',
+      // TV: not laid out either - Jellyfin's Music library page and the album page Music sits on were built and
+      // laid out underneath, the Samsung busy ~3 s after Ok with Music black meanwhile (round 12, 2026-12-02)
+      TV ? 'html.ivf-music-on .mainAnimatedPages{display:none !important}' : '',
       'html.ivf-music-on header.MuiAppBar-root > .MuiToolbar-root ~ .MuiToolbar-root,html.ivf-music-on .alphaPicker-fixed-right,html.ivf-music-on .alphaPicker{display:none !important}',
       TV ? 'html.ivf-music-on .skinHeader{display:none !important}'
         : 'html.ivf-music-on .skinHeader,html.ivf-music-on header.MuiAppBar-root{z-index:950 !important;background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}' +
@@ -4562,6 +4617,19 @@ window.IvfWebLoaded = true;
     return ApiClient.getJSON(ApiClient.getUrl('/Artists/AlbumArtists', { ParentId: lib.id, userId: uid(), SortBy: 'SortName', Fields: 'PrimaryImageAspectRatio', ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop' }))
       .then(function (r) { return (r && r.Items) || []; }, function () { return []; });
   }
+  // TV: Music's Home (5 server reads, ~2 s on the Samsung - a blank page and a spinner) starts loading as
+  // soon as the Music tile on Home is selected, so it is mostly there when Ok is pressed (round 12, 2026-12-02)
+  var homeP = null, homeAt = 0, preTimer = 0;
+  function preloadHome() {
+    if (home || homeP || isOpen || typeof ApiClient === 'undefined' || !ApiClient.getCurrentUserId()) return;
+    homeP = loadHome().then(function () { homeP = null; if (!isOpen) homeAt = Date.now(); }, function () { homeP = null; });
+  }
+  if (TV) document.addEventListener('focusin', function (e) {
+    clearTimeout(preTimer);
+    var t = e.target.closest && e.target.closest('.ivf-sh-tile[data-id]');
+    if (!t || t.getAttribute('data-id') !== (lib.id || store('ivf-music-lib'))) return;
+    preTimer = setTimeout(function () { if (document.activeElement === t) preloadHome(); }, 250);
+  }, true);
   function loadHome() {
     return libraryId().then(function (id) {
       if (!id) { home = { liked: 0, recent: [], added: [], all: [], artists: [] }; return; }
@@ -5876,7 +5944,9 @@ window.IvfWebLoaded = true;
     if (!barTimer) barTimer = setInterval(refresh, TV ? 1000 : 500);
     shown = {}; refresh();
     if (home) pickShortcuts();
-    var ready = home ? Promise.resolve() : loadHome();
+    if (home && homeAt && Date.now() - homeAt > 300000) home = null; // (fetched ahead long ago: fresh)
+    homeAt = 0;
+    var ready = home ? Promise.resolve() : (homeP || loadHome());
     ready.then(function () {
       // a reload: back to the Music page you were on
       var saved = first ? readState() : null;
@@ -5953,6 +6023,8 @@ window.IvfWebLoaded = true;
       open(null); return;
     }
     var id = r.details;
+    // the Home tile came straight to this album's address (homePath below): Music's Home, not the album
+    if (homeVia && id === homeVia) { homeVia = null; homeHash = location.hash; open(null); return; }
     if (known[id]) open(id);
     ApiClient.getItem(uid(), id).then(function (item) {
       if (t !== token) return;
@@ -6107,9 +6179,25 @@ window.IvfWebLoaded = true;
     if (!e.target.closest('.headerBackButton, header.MuiAppBar-root button[aria-label="Back"]')) return;
     if (stepBack()) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
   }, true);
-  window.IvfMusic = { pm: pm, state: playState, refresh: refresh, view: function () { return view; } };
+  // TV Home tile (home-grid.js): Music's Home opened straight on an album's address - the address Music
+  // swaps to anyway - so Jellyfin never builds its own Music library page (Albums tab, A-Z strip) underneath:
+  // that kept the Samsung busy ~0.9 s before Music could show (round 12, 2026-12-02). Only once Home's data
+  // is there (selecting the tile fetches it); null: open the library as before.
+  var homeVia = null;
+  function homePath(libId) {
+    var any = home && (home.recent[0] || home.all[0]);
+    if (!TV || isOpen || !any || !libId || libId !== lib.id) return null;
+    known[any.Id] = 1;
+    homeVia = String(any.Id).toLowerCase();
+    return '/details?id=' + any.Id + '&serverId=' + ApiClient.serverId();
+  }
+  window.IvfMusic = { pm: pm, state: playState, refresh: refresh, view: function () { return view; }, homePath: homePath };
   window.addEventListener('hashchange', function () { setTimeout(check, 0); });
   document.addEventListener('viewshow', function () { setTimeout(check, 0); });
+  // the moment the address changes (forward is a pushState: no hashchange), not once Jellyfin has drawn
+  // its own Music page (viewshow, ~0.45 s later on the Samsung): that page - Albums / Suggestions tabs and
+  // the A-Z strip - showed in between (round 12, 2026-12-02). Same hook as movie-page.js / series-page.js.
+  window.addEventListener('ivf-nav', function () { if (route()) check(); });
   check();
 })();
 
@@ -6595,6 +6683,25 @@ window.IvfWebLoaded = true;
   var TV = (typeof tizen !== 'undefined' || !!window.PalmSystem);
   var STYLE_ID = 'ivf-slib-style';
 
+  // TV: Jellyfin's picture loader empties every poster it sees leave the screen - also when its whole page
+  // is only hidden behind the next one (a film or show page), so Back to a library showed blurred
+  // placeholders for ~1.8 s while the posters loaded again (round 12, 2026-12-02). Posters on a hidden
+  // page now keep their picture; scrolling a long page still frees the ones far away, as before.
+  if (TV && window.IntersectionObserver && !window.__ivfIoKeep) {
+    window.__ivfIoKeep = true;
+    var IO = window.IntersectionObserver;
+    var KeepIO = function (cb, opts) {
+      return new IO(function (entries, obs) {
+        var keep = entries.filter(function (en) {
+          return en.isIntersecting || !en.target.closest || !en.target.closest('.page.hide');
+        });
+        if (keep.length) cb(keep, obs);
+      }, opts);
+    };
+    KeepIO.prototype = IO.prototype;
+    window.IntersectionObserver = KeepIO;
+  }
+
   var COLS = TV ? 5 : 7; // web: smaller posters, 7 per row (same ~72% density as its other pages)
   function addStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -6770,8 +6877,14 @@ window.IvfWebLoaded = true;
     var w = Math.ceil(box.width * dpr / 100) * 100, h = Math.ceil(box.height * dpr / 100) * 100;
     var m = /[?&](?:fillWidth|maxWidth|width)=(\d+)/i.exec(url);
     if (m && +m[1] >= w) return null; // already sharp enough
-    var u = url.replace(/([?&])(fillWidth|fillHeight|maxWidth|maxHeight|width|height)=\d+&?/gi, '$1').replace(/[?&]$/, '');
-    return u + (u.indexOf('?') < 0 ? '?' : '&') + 'fillWidth=' + w + '&fillHeight=' + h;
+    // (by parameter: a regex taking "&" with each match skipped the next one - fillHeight came out twice,
+    // a new address the TV downloaded again on every Back, round 12)
+    var i = url.indexOf('?'), base = i < 0 ? url : url.slice(0, i);
+    var ps = i < 0 ? [] : url.slice(i + 1).split('&').filter(function (p) {
+      return p && !/^(fillWidth|fillHeight|maxWidth|maxHeight|width|height)=/i.test(p);
+    });
+    ps.push('fillWidth=' + w, 'fillHeight=' + h);
+    return base + '?' + ps.join('&');
   }
   // Each picture is checked once (per picture address and window size): measuring every poster on every
   // page change was one of the slowest things on the Samsung TV.
@@ -7681,15 +7794,19 @@ window.IvfWebLoaded = true;
   }
   // Rotten Tomatoes critics score for a show (Jellyfin has none for series): asked from Seerr through
   // Jellyfin Enhanced by the show's TMDB id, kept per show; the info line is redrawn when it arrives
-  var showCritic = {};
+  // (kept on the TV / browser too, so the line is whole from the first frame - it arrived ~1 s late and the
+  // line moved over; still asked once per visit in case it changed - round 12)
+  var CRITIC_KEY = 'ivf-show-rt', showCritic = {}, criticAsked = {};
+  try { showCritic = JSON.parse(localStorage.getItem(CRITIC_KEY) || '{}') || {}; } catch (e) { showCritic = {}; }
   function loadCritic(st) {
     var s = st.series, tmdb = s.ProviderIds && (s.ProviderIds.Tmdb || s.ProviderIds.tmdb);
-    if (!tmdb || s.Id in showCritic) return;
-    showCritic[s.Id] = null;
+    if (!tmdb || criticAsked[s.Id]) return;
+    criticAsked[s.Id] = 1;
     ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('/JellyfinEnhanced/jellyseerr/tv/' + tmdb + '/ratings'), dataType: 'json' }).then(function (r) {
       var rt = r && (r.rt || r);
-      if (!rt || rt.criticsScore == null) return;
+      if (!rt || rt.criticsScore == null || showCritic[s.Id] === rt.criticsScore) return;
       showCritic[s.Id] = rt.criticsScore;
+      try { localStorage.setItem(CRITIC_KEY, JSON.stringify(showCritic)); } catch (e) {}
       var q = st.page && st.page.querySelector('.ivf-tvs-quick');
       if (!q) return;
       var era = q.querySelector('.ivf-tvs-era');
@@ -8058,6 +8175,15 @@ window.IvfWebLoaded = true;
         focusEl(lastTarget(st));
       }, ms);
     });
+    // ...and straight away when it does (the checks above left Play unselected for up to 0.3 s - round 12)
+    var until = Date.now() + 1600;
+    function guard(e) {
+      if (Date.now() > until || state !== st || shownId !== st.id) { document.removeEventListener('focusin', guard, true); return; }
+      var t = e.target;
+      if (!t || !t.closest || !t.closest('.mainAnimatedPages') || document.querySelector('.ivf-dialog')) return;
+      focusEl(lastTarget(st));
+    }
+    document.addEventListener('focusin', guard, true);
   }
 
   function check() {
@@ -8486,15 +8612,46 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
     return m ? m[1].toLowerCase() : null;
   }
   // Is this library mostly Star Wars? Then every title's place, read once per library
+  // What each library was found to be, kept on this TV / browser: the first visit after an app start
+  // waited on two server reads before the Order button went in, and the grid jumped down under it
+  // (round 12, 2026-12-02). The kept answer is used at once; a fresh one is read behind it.
+  var CACHE = 'ivf-swt-libs';
+  function cacheAll() { try { return JSON.parse(localStorage.getItem(CACHE) || '{}') || {}; } catch (e) { return {}; } }
+  function pack(map) { return map ? { m: map, d: map._dates || {} } : 0; }
+  function unpack(c) {
+    if (!c || !c.m) return null;
+    var map = {};
+    Object.keys(c.m).forEach(function (k) { map[k] = c.m[k]; });
+    Object.defineProperty(map, '_dates', { value: c.d || {} });
+    return map;
+  }
   function load(id) {
     if (libs[id]) return libs[id];
+    var all = cacheAll(), had = Object.prototype.hasOwnProperty.call(all, id);
+    var fresh = read(id);
+    if (!had) return (libs[id] = fresh.then(function (map) { keep(id, map); return map; }, function () { delete libs[id]; return null; }));
+    var old = JSON.stringify(all[id]);
+    libs[id] = Promise.resolve(unpack(all[id]));
+    fresh.then(function (map) {
+      keep(id, map);
+      if (JSON.stringify(pack(map)) === old) return;
+      libs[id] = Promise.resolve(map);
+      apply._grid = null; // (redo the page with the new answer)
+      setTimeout(check, 0);
+    }, function () {});
+    return libs[id];
+  }
+  function keep(id, map) {
+    try { var all = cacheAll(); all[id] = pack(map); localStorage.setItem(CACHE, JSON.stringify(all)); } catch (e) {}
+  }
+  function read(id) {
     var uid = ApiClient.getCurrentUserId(), sw = window.IvfSw;
-    if (!sw) return Promise.resolve(null);
+    if (!sw) return Promise.reject(new Error('IvfSw not loaded')); // (not kept: try again next time)
     function items(q) {
       return ApiClient.getJSON(ApiClient.getUrl('/Users/' + uid + '/Items', Object.assign({ ParentId: id, Recursive: true, IncludeItemTypes: 'Movie,Series', Fields: 'ProviderIds,PremiereDate', EnableImages: false, EnableUserData: false }, q)))
         .then(function (r) { return (r && r.Items) || []; });
     }
-    libs[id] = items({ SortBy: 'Random', Limit: 60 }).then(function (sample) {
+    return items({ SortBy: 'Random', Limit: 60 }).then(function (sample) {
       var n = sample.filter(function (x) { return sw.place(x); }).length;
       if (n < 3 || n < sample.length * 0.75) return null;
       return items({}).then(function (all) {
@@ -8508,8 +8665,7 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
         });
         return map;
       });
-    })['catch'](function () { delete libs[id]; return null; });
-    return libs[id];
+    });
   }
 
   function onStarWarsPage() { return !!(libId && data && hashLib() === libId); }
@@ -8712,6 +8868,7 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
   function focusDetail() {
     if (!/^#\/details/.test(location.hash)) return;
     if (document.documentElement.classList.contains('ivf-movie-on')) return; // IvanaFin's own film page
+    if (document.documentElement.classList.contains('ivf-music-on')) return; // Music's album pages (measuring the hidden page cost ~0.1 s)
     if (!nothingFocused()) return;
     var page = document.querySelector('.itemDetailPage:not(.hide)');
     if (!page) return;

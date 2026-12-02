@@ -349,7 +349,7 @@
     if (data.similar.length) {
       h += '<section class="ivf-mv-row"><h3>More Like This</h3><div class="ivf-mv-strip">' + data.similar.map(function (s) {
         var pic = s.ImageTags && s.ImageTags.Primary ? imgUrl(s.Id, 'Primary', { maxHeight: 600, tag: s.ImageTags.Primary }) : '';
-        return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + s.Id + '"><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
+        return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + s.Id + '"' + (s.Type === 'Movie' ? ' data-mv="1"' : '') + '><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
           '<div class="t">' + esc(s.Name) + '</div><div class="s">' + (s.ProductionYear || '') + '</div></button>';
       }).join('') + '</div></section>';
     }
@@ -711,6 +711,16 @@
         focusAt(r, (cur.last || [])[r] || 0);
       }, ms);
     });
+    // ...and straight away when it does (the checks above left Play unselected for up to 0.3 s - round 12)
+    var c0 = cur, until = Date.now() + 1600;
+    function guard(e) {
+      if (Date.now() > until || cur !== c0 || !cur || root.classList.contains('ivf-off')) { document.removeEventListener('focusin', guard, true); return; }
+      var t = e.target;
+      if (!t || !t.closest || !t.closest('.mainAnimatedPages') || dialogs.length || !cur.rows) return;
+      var r = cur.row || 0;
+      focusAt(r, (cur.last || [])[r] || 0);
+    }
+    document.addEventListener('focusin', guard, true);
   }
   // Coming back to the page (e.g. after playback): refresh progress / buttons, keep the selection
   function refresh() {
@@ -806,6 +816,14 @@
   var preTimer = null;
   document.addEventListener('focusin', function (e) {
     clearTimeout(preTimer);
+    // (More Like This on a film page too: picked without it, the next film's page was black ~0.5-1 s - round 12)
+    var g = TV && e.target.closest && e.target.closest('.ivf-mv-poster[data-mv][data-go]');
+    if (g) {
+      var gid = g.getAttribute('data-go');
+      remember(gid);
+      preTimer = setTimeout(function () { if (document.activeElement === e.target) film(gid); }, 450);
+      return;
+    }
     var c = e.target.closest && e.target.closest('[data-type="Movie"][data-id]');
     if (!TV || !c || c.closest('#' + ROOT_ID)) return;
     remember(c.getAttribute('data-id'));

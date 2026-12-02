@@ -641,6 +641,9 @@
       if (btn.getAttribute('data-act') === 'discover') { openDiscover(0); return; } // Back returns to this tile
       if (btn.getAttribute('data-act') === 'games') { openGames(); return; }
       var want = btn.getAttribute('data-id'), tries = 0;
+      // Music (TV): straight to Music's Home, without Jellyfin's own Music library page (music-page.js)
+      var mu = window.IvfMusic && window.IvfMusic.homePath && window.IvfMusic.homePath(want);
+      if (mu) { leave(); go(mu); return; }
       (function openLib() {
         var card = webLibraryCards().filter(function (c) { return c.getAttribute('data-id') === want; })[0];
         var action = card && (card.querySelector('.itemAction') || card);
