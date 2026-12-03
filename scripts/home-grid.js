@@ -197,15 +197,46 @@
     do { u = 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + GAMES_ART[Math.floor(Math.random() * GAMES_ART.length)]; } while (u === not);
     return u;
   }
-  var gamesUrl = randomGames('');       // shown now
-  var gamesNext = '';                   // preloaded for the next visit
+  var gamesSrc = randomGames('');       // Steam address of the picture shown now
+  var gamesUrl = gamesSrc;              // what the tile shows (TV: a copy shrunk to tile size, see below)
+  var gamesNext = '', gamesNextSrc = ''; // preloaded for the next visit
   function nextGamesPicture() {
-    if (gamesNext) { gamesUrl = gamesNext; gamesNext = ''; }
-    var u = randomGames(gamesUrl);
-    var img = new Image();
-    img.onload = function () { gamesNext = u; };
-    img.src = u;
+    if (gamesNext) { gamesUrl = gamesNext; gamesSrc = gamesNextSrc; gamesNext = ''; }
+    var u = randomGames(gamesSrc);
+    gamesPicture(u, function (shown) { gamesNext = shown; gamesNextSrc = u; });
   }
+  // Steam's art is big (1920x620, two are 1200x1800): on the TV, drawing it into the 576x436 tile took
+  // ~50 ms of picture decoding each time Home came back, so the Games tile appeared after the others
+  // (user 2026-12-03). The TV shrinks it once, while Home is out of sight, to the tile's own size and
+  // shape (same centre crop as the tile's background-size:cover). Web: the picture as it is.
+  function gamesPicture(u, done) {
+    var im = new Image();
+    if (TV) im.crossOrigin = 'anonymous'; // (Steam's server allows it - needed to read the picture back)
+    im.onload = function () {
+      if (!TV) { done(u); return; }
+      // (~0.1 s of work on the TV: done once the page just opened has settled, not while it's drawn)
+      setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(shrink, { timeout: 3000 }); }, 2500);
+    };
+    function shrink() {
+      try {
+        var W = 760, H = 576, ar = W / H, sw = im.naturalWidth, sh = im.naturalHeight;
+        var cw = Math.min(sw, sh * ar), ch = cw / ar;
+        var c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        c.getContext('2d').drawImage(im, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
+        done(c.toDataURL('image/jpeg', 0.85));
+      } catch (e) { done(u); }
+    }
+    // (refused as a shared picture, e.g. an older cached copy: use it as it is)
+    im.onerror = function () { if (!TV) return; var j = new Image(); j.onload = function () { done(u); }; j.src = u; };
+    im.src = u;
+  }
+  // TV: the first shrunk picture is made once the app has settled, so even the first Back to Home has one
+  if (TV) setTimeout(function () {
+    if (gamesNext) return;
+    var u = randomGames(gamesSrc);
+    gamesPicture(u, function (shown) { if (!gamesNext) { gamesNext = shown; gamesNextSrc = u; } });
+  }, 8000);
 
   // Games tile press. Samsung: open the Moonlight app (OneLiberty moonlight-chrome-tizen, app id
   // MoonLightS.MoonlightWasm; needs the application.launch privilege, IvanaFin Tizen 1.0.3+), where

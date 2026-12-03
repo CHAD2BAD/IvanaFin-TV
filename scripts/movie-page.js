@@ -216,6 +216,15 @@
   // ---- data ----------------------------------------------------------------------------------------
   function uid() { return ApiClient.getCurrentUserId(); }
   function imgUrl(id, type, q) { return ApiClient.getUrl('/Items/' + id + '/Images/' + type, q || {}); }
+  // TV: pictures asked for at the size they're drawn (2026-12-03, measured on the S90D): the cast faces
+  // (216 px circles) came at 267x400 and the More Like This posters (230x345) at 400x600 - decoding them
+  // held up the TV's drawing for ~0.5 s when the page opened. The web keeps the bigger ones (sharp on
+  // high-density screens).
+  var PIC = TV ? { logo: { maxHeight: 160 }, face: { fillWidth: 240, fillHeight: 240, quality: 90 }, poster: { maxHeight: 380 } }
+    : { logo: { maxHeight: 240 }, face: { maxHeight: 400 }, poster: { maxHeight: 600 } };
+  function pic_(id, kind, tag) { var q = { tag: tag }; for (var k in PIC[kind]) q[k] = PIC[kind][k]; return imgUrl(id, 'Primary', q); }
+  function logoUrl(id, tag) { return imgUrl(id, 'Logo', { maxHeight: PIC.logo.maxHeight, tag: tag }); }
+  function bdUrl(id, tag) { return imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: tag }); }
   function fmtRuntime(ticks) {
     var min = Math.round((ticks || 0) / 600000000);
     if (!min) return '';
@@ -238,15 +247,16 @@
 
   // A film's details fetched ahead (poster selected / OK pressed) and its backdrop downloaded at once,
   // so the page appears quickly. Reused for 15 s (resume positions etc. stay fresh after that).
-  var pre = null, playedId = null;
+  var pre = null, playedId = null, bdPics = {};
   function film(id) {
     if (pre && pre.id === id && Date.now() - pre.t < 15000) return pre.p;
     var p = load(id).then(function (d) {
       var bd = d && d.item && (d.item.BackdropImageTags || [])[0];
-      if (bd) { var im = new Image(); im.src = imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: bd }); }
+      // (kept: render() puts it straight into the page's first frame once it has arrived)
+      if (bd) { var bu = bdUrl(id, bd), im = new Image(); im.src = bu; if (Object.keys(bdPics).length > 20) bdPics = {}; bdPics[bu] = im; }
       // the title logo too (same address as render() asks for): it came ~0.2 s after the page (2026-12-02)
       var lt = d && d.item && d.item.ImageTags && d.item.ImageTags.Logo;
-      if (lt) { var li = new Image(); li.src = imgUrl(id, 'Logo', { maxHeight: 240, tag: lt }); }
+      if (lt) { var li = new Image(); li.src = logoUrl(id, lt); }
       return d;
     });
     pre = { id: id, p: p, t: Date.now() };
@@ -309,14 +319,19 @@
   var shownBd = null; // backdrop address of the last page drawn
   function render(data) {
     var it = data.item, id = it.Id;
-    var logo = it.ImageTags && it.ImageTags.Logo ? imgUrl(id, 'Logo', { maxHeight: 240, tag: it.ImageTags.Logo }) : '';
+    var logo = it.ImageTags && it.ImageTags.Logo ? logoUrl(id, it.ImageTags.Logo) : '';
     var bdTag = (it.BackdropImageTags || [])[0];
+    // backdrop already downloaded (fetched while the poster was selected): drawn with the rest of the page
+    // in its first frame, no fade - it used to appear a moment after everything else (user 2026-12-03)
+    var bdNow = bdTag ? bdUrl(id, bdTag) : '', bdPic = bdNow && bdPics[bdNow];
+    var bdReady = !!(bdPic && bdPic.complete && bdPic.naturalWidth) || (bdNow && shownBd === bdNow);
     // one card per person: several roles (Lauren Tom x3 in Batman Beyond) are joined into one (beta round 6)
     var people = (function (list) { var by = {}, out = []; list.forEach(function (p) { var k = p.Id || p.Name; if (by[k]) { if (p.Role && (by[k].Role || '').split(' / ').indexOf(p.Role) < 0) by[k].Role = by[k].Role ? by[k].Role + ' / ' + p.Role : p.Role; return; } by[k] = Object.assign({}, p); out.push(by[k]); }); return out; })(it.People || []).slice(0, 40);
     var chapters = it.Chapters || [];
     // some files name chapters "第 01 章" (Chinese "Chapter 01" - Twin Peaks: FWWM, beta round 6)
     function chapName(n) { var m = /^\s*第\s*(\d+)\s*章\s*$/.exec(n || ''); return m ? 'Chapter ' + m[1] : n; }
-    var h = '<div class="ivf-mv-bd"><div></div></div><div class="ivf-mv-scroll"><div class="ivf-mv-head">' +
+    var h = (bdReady ? '<div class="ivf-mv-bd on" style="transition:none"><div style="background-image:url(\'' + bdNow + '\')"></div></div>' : '<div class="ivf-mv-bd"><div></div></div>') +
+      '<div class="ivf-mv-scroll"><div class="ivf-mv-head">' +
       (logo ? '<img class="ivf-mv-logo" alt="" src="' + logo + '">' : '') +
       '<h1 class="ivf-mv-title"' + (logo ? ' style="display:none"' : '') + '>' + esc(it.Name) + '</h1>' +
       '<div class="ivf-mv-quick">' + quickLine(it, swFilm(id) && window.IvfSw && (window.IvfSw.place(it) || {}).year) + '</div>' +
@@ -328,7 +343,7 @@
     if (people.length) {
       h += '<section class="ivf-mv-row cast"><h3>Cast &amp; Crew</h3><div class="ivf-mv-strip">' + people.map(function (p) {
         var ini = (p.Name || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('');
-        var pic = p.PrimaryImageTag ? imgUrl(p.Id, 'Primary', { maxHeight: 400, tag: p.PrimaryImageTag }) : '';
+        var pic = p.PrimaryImageTag ? pic_(p.Id, 'face', p.PrimaryImageTag) : '';
         return '<button type="button" class="ivf-mv-item ivf-mv-person" data-person="' + p.Id + '" title="' + esc(p.Name + (p.Role ? ' - ' + p.Role : '')) + '"><div class="ivf-mv-face"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '>' +
           (pic ? '' : '<i>' + esc(ini) + '</i>') + '</div><div class="ivf-mv-name">' + esc(p.Name) + '</div><div class="ivf-mv-role">' + esc(p.Role || p.Type || '') + '</div></button>';
       }).join('') + '</div></section>';
@@ -350,7 +365,7 @@
     h += swStoryRowHtml(data.story);
     if (data.similar.length) {
       h += '<section class="ivf-mv-row"><h3>More Like This</h3><div class="ivf-mv-strip">' + data.similar.map(function (s) {
-        var pic = s.ImageTags && s.ImageTags.Primary ? imgUrl(s.Id, 'Primary', { maxHeight: 600, tag: s.ImageTags.Primary }) : '';
+        var pic = s.ImageTags && s.ImageTags.Primary ? pic_(s.Id, 'poster', s.ImageTags.Primary) : '';
         return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + s.Id + '"' + (s.Type === 'Movie' ? ' data-mv="1"' : '') + '><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
           '<div class="t">' + esc(s.Name) + '</div><div class="s">' + (s.ProductionYear || '') + '</div></button>';
       }).join('') + '</div></section>';
@@ -373,15 +388,15 @@
     var lg = root.querySelector('.ivf-mv-logo');
     if (lg) lg.onerror = function () { lg.remove(); root.querySelector('.ivf-mv-title').style.display = ''; };
     if (bdTag) {
-      var url = imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: bdTag }), im = new Image();
+      var url = bdNow, im = new Image();
       // redrawn with the same picture (e.g. back from the player): show it at once, no blink + fade
-      if (shownBd === url) {
+      if (shownBd === url && !bdReady) {
         var bd0 = root.querySelector('.ivf-mv-bd');
         bd0.style.transition = 'none'; bd0.firstChild.style.backgroundImage = 'url("' + url + '")'; bd0.classList.add('on');
       }
       shownBd = url;
-      im.onload = function () { if (!cur || cur.id !== id) return; var bd = root.querySelector('.ivf-mv-bd'); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
-      im.src = url;
+      if (!bdReady) im.onload = function () { if (!cur || cur.id !== id) return; var bd = root.querySelector('.ivf-mv-bd'); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
+      if (!bdReady) im.src = url;
     }
     // rows for the remote: buttons, then each strip (the description is plain text - Down goes straight to
     // Cast & Crew, user 2026-12-02)
@@ -566,7 +581,7 @@
   function swStoryRowHtml(nb) {
     if (!nb || (!nb.before && !nb.after)) return '';
     function card(x, label) {
-      var pic = x.tag ? imgUrl(x.id, 'Primary', { maxHeight: 600, tag: x.tag }) : '';
+      var pic = x.tag ? pic_(x.id, 'poster', x.tag) : '';
       return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + x.id + '"><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
         '<div class="t">' + esc(x.name) + '</div><div class="s">' + label + (x.year ? ' · ' + esc(x.year) : '') + '</div></button>';
     }
@@ -838,13 +853,13 @@
     if (g) {
       var gid = g.getAttribute('data-go');
       remember(gid);
-      preTimer = setTimeout(function () { if (document.activeElement === e.target) film(gid); }, 450);
+      preTimer = setTimeout(function () { if (document.activeElement === e.target) film(gid); }, 300);
       return;
     }
     var c = e.target.closest && e.target.closest('[data-type="Movie"][data-id]');
     if (!TV || !c || c.closest('#' + ROOT_ID)) return;
     remember(c.getAttribute('data-id'));
-    preTimer = setTimeout(function () { if (document.activeElement === e.target) film(c.getAttribute('data-id')); }, 450);
+    preTimer = setTimeout(function () { if (document.activeElement === e.target) film(c.getAttribute('data-id')); }, 300);
   }, true);
   // Back from the player (or any history step) to a film we know: cover the stock page in the same
   // moment, before the browser draws Jellyfin's cached page (a setTimeout alone let it flash)

@@ -60,8 +60,14 @@
     var IO = window.IntersectionObserver;
     var KeepIO = function (cb, opts) {
       return new IO(function (entries, obs) {
+        // ...and (2026-12-03) not on a page being scrolled either: each poster that left the screen was
+        // emptied and filled again when it came back, so scrolling a library re-decoded the same posters
+        // over and over (one 11 times in 5 s on the S90D) and each swap restyled the whole page - the
+        // library scrolled at ~6 frames a second. A poster now keeps its picture once it has one.
+        // (pictures only - Jellyfin's lazy pictures carry the 'lazy' class; any other watcher is told as before)
         var keep = entries.filter(function (en) {
-          return en.isIntersecting || !en.target.closest || !en.target.closest('.page.hide');
+          var t = en.target;
+          return en.isIntersecting || !(t.classList && t.classList.contains('lazy')) && !(t.closest && t.closest('.page.hide'));
         });
         if (keep.length) cb(keep, obs);
       }, opts);
@@ -147,13 +153,19 @@
       // In some layouts the page starts BEHIND the bar, so padUnderHeader() adds the bar's overlap.
       L + '.page:not(.hide).libraryPage{padding-top:calc(var(--ivf-lib-under,0px) + ' + d + ' * ' + (TV ? 36 : 16) + ') !important}',
       // 5 posters per row (the theme lays this out as a 4-column grid; force a plain 5-across wrap),
-      // top-aligned (Samsung: a 2-line title lifted its poster above the rest of the row)
-      L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap{display:flex !important;flex-wrap:wrap !important;align-items:flex-start !important;grid-template-columns:none !important;',
+      // every card in a row as tall as the tallest one, posters at the top (Samsung: a 2-line title
+      // lifted its poster above the rest of the row; then, with each card only as tall as its own title,
+      // selecting a 2-line title moved the whole page up a little, because the TV centres the selected
+      // card - user 2026-12-03)
+      L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap{display:flex !important;flex-wrap:wrap !important;align-items:stretch !important;grid-template-columns:none !important;',
       // (web: equal gaps both sides, 24 + 24 = Android's 32 + 16, so the posters keep their size)
       'padding-left:calc(' + d + ' * ' + (TV ? 32 : 24) + ') !important;padding-right:calc(' + d + ' * ' + (TV ? 16 : 24) + ') !important;margin:0 !important;width:auto !important;justify-content:flex-start !important;box-sizing:border-box;',
       'gap:0 !important;column-gap:calc(' + d + ' * 16) !important;row-gap:calc(' + d + ' * 25) !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap > .card{width:calc((100% - ' + d + ' * ' + (16 * (COLS - 1)) + ') / ' + COLS + ') !important;max-width:none !important;min-width:0 !important;',
-      'flex:0 0 calc((100% - ' + d + ' * ' + (16 * (COLS - 1)) + ') / ' + COLS + ') !important;margin:0 !important;padding:0 !important;box-sizing:border-box}',
+      'flex:0 0 calc((100% - ' + d + ' * ' + (16 * (COLS - 1)) + ') / ' + COLS + ') !important;margin:0 !important;padding:0 !important;box-sizing:border-box;',
+      // (each card is a <button>, which centres what's inside it from top to bottom: in a row stretched to a
+      // 2-line title, the 1-line cards' posters sat 20px lower - laid out from the top instead)
+      'display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:stretch !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap > .card > .cardBox{margin:0 !important;padding:0 !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap > .card .cardScalable{margin:0 !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer .cardScalable{border-radius:calc(var(--ivf-dp) * 4) !important;overflow:hidden}',
@@ -214,6 +226,7 @@
       if (row && row !== page && !row.classList.contains('ivf-lib-toolbar') && !row.querySelector('.itemsContainer')) row.classList.add('ivf-lib-toolbar');
     });
     if (!TV) padUnderHeader(page);
+    learnTemplate(page);
     upgradePosters(page);
   }
 
@@ -245,6 +258,10 @@
     var w = Math.ceil(box.width * dpr / 100) * 100, h = Math.ceil(box.height * dpr / 100) * 100;
     var m = /[?&](?:fillWidth|maxWidth|width)=(\d+)/i.exec(url);
     if (m && +m[1] >= w) return null; // already sharp enough
+    // close enough (within 10% of the size on screen): the TV asks for 320 px posters drawn 339 px wide -
+    // fetching every poster a second time at 400 px doubled the downloads and picture decoding while a
+    // library opened and scrolled, for no visible difference (2026-12-03, measured on the S90D)
+    if (m && +m[1] >= box.width * dpr * 0.9) return null;
     // (by parameter: a regex taking "&" with each match skipped the next one - fillHeight came out twice,
     // a new address the TV downloaded again on every Back, round 12)
     var i = url.indexOf('?'), base = i < 0 ? url : url.slice(0, i);
@@ -301,6 +318,49 @@
     var im = new Image();
     im.onload = fn; // (a failed download keeps Jellyfin's own picture)
     im.src = url;
+  }
+
+  // TV: a library's first posters downloaded while its tile is selected on Home, so they're already
+  // there when the library opens (they came ~0.5 s after the grid, user 2026-12-03). The poster address
+  // must be exactly the one Jellyfin will ask for: its shape is learnt from the last library shown
+  // (Jellyfin sizes posters for the screen), with this item's id and picture tag put in.
+  var TPL_KEY = 'ivf-poster-tpl';
+  function learnTemplate(page) {
+    if (!TV) return;
+    var box = page.querySelector('.itemsContainer .card .cardImageContainer[style*="Images/Primary"]');
+    var mm = box && /url\(["']?([^"')]+)["']?\)/.exec(box.style.backgroundImage);
+    var u = mm && mm[1], m = u && /\/Items\/([0-9a-f]{32})\/Images\/Primary\?.*?\btag=([0-9a-f]+)/i.exec(u);
+    if (!m) return;
+    var tpl = u.replace(m[1], '{id}').replace('tag=' + m[2], 'tag={tag}');
+    if (/fillWidth=400&fillHeight=600$/.test(tpl)) return; // our own sharper copy, not Jellyfin's address
+    try { if (localStorage.getItem(TPL_KEY) !== tpl) localStorage.setItem(TPL_KEY, tpl); } catch (e) {}
+  }
+  var warm = { id: '', t: 0, keep: [] }, warmTimer = null;
+  function warmLibrary(libId) {
+    var tpl = null;
+    try { tpl = localStorage.getItem(TPL_KEY); } catch (e) {}
+    var api = window.ApiClient;
+    if (!tpl || !api || !api.getCurrentUserId || (warm.id === libId && Date.now() - warm.t < 120000)) return;
+    warm.id = libId; warm.t = Date.now();
+    api.getItems(api.getCurrentUserId(), {
+      ParentId: libId, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'SortName,ProductionYear',
+      SortOrder: 'Ascending', Limit: 15, ImageTypeLimit: 1, EnableImageTypes: 'Primary', EnableUserData: false
+    }).then(function (r) {
+      // (kept for 2 minutes so the browser holds on to them)
+      warm.keep = ((r && r.Items) || []).filter(function (it) { return it.ImageTags && it.ImageTags.Primary; }).map(function (it) {
+        var im = new Image();
+        im.src = tpl.replace('{id}', it.Id).replace('{tag}', it.ImageTags.Primary);
+        return im;
+      });
+    }, function () {});
+  }
+  if (TV) {
+    document.addEventListener('focusin', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('#ivf-shome .ivf-sh-tile[data-id]');
+      clearTimeout(warmTimer);
+      if (!t) return;
+      warmTimer = setTimeout(function () { if (document.activeElement === t) warmLibrary(t.getAttribute('data-id')); }, 300);
+    }, true);
   }
   window.addEventListener('resize', function () {
     sizeGen++;

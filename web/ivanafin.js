@@ -1704,15 +1704,46 @@ window.IvfWebLoaded = true;
     do { u = 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + GAMES_ART[Math.floor(Math.random() * GAMES_ART.length)]; } while (u === not);
     return u;
   }
-  var gamesUrl = randomGames('');       // shown now
-  var gamesNext = '';                   // preloaded for the next visit
+  var gamesSrc = randomGames('');       // Steam address of the picture shown now
+  var gamesUrl = gamesSrc;              // what the tile shows (TV: a copy shrunk to tile size, see below)
+  var gamesNext = '', gamesNextSrc = ''; // preloaded for the next visit
   function nextGamesPicture() {
-    if (gamesNext) { gamesUrl = gamesNext; gamesNext = ''; }
-    var u = randomGames(gamesUrl);
-    var img = new Image();
-    img.onload = function () { gamesNext = u; };
-    img.src = u;
+    if (gamesNext) { gamesUrl = gamesNext; gamesSrc = gamesNextSrc; gamesNext = ''; }
+    var u = randomGames(gamesSrc);
+    gamesPicture(u, function (shown) { gamesNext = shown; gamesNextSrc = u; });
   }
+  // Steam's art is big (1920x620, two are 1200x1800): on the TV, drawing it into the 576x436 tile took
+  // ~50 ms of picture decoding each time Home came back, so the Games tile appeared after the others
+  // (user 2026-12-03). The TV shrinks it once, while Home is out of sight, to the tile's own size and
+  // shape (same centre crop as the tile's background-size:cover). Web: the picture as it is.
+  function gamesPicture(u, done) {
+    var im = new Image();
+    if (TV) im.crossOrigin = 'anonymous'; // (Steam's server allows it - needed to read the picture back)
+    im.onload = function () {
+      if (!TV) { done(u); return; }
+      // (~0.1 s of work on the TV: done once the page just opened has settled, not while it's drawn)
+      setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(shrink, { timeout: 3000 }); }, 2500);
+    };
+    function shrink() {
+      try {
+        var W = 760, H = 576, ar = W / H, sw = im.naturalWidth, sh = im.naturalHeight;
+        var cw = Math.min(sw, sh * ar), ch = cw / ar;
+        var c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        c.getContext('2d').drawImage(im, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
+        done(c.toDataURL('image/jpeg', 0.85));
+      } catch (e) { done(u); }
+    }
+    // (refused as a shared picture, e.g. an older cached copy: use it as it is)
+    im.onerror = function () { if (!TV) return; var j = new Image(); j.onload = function () { done(u); }; j.src = u; };
+    im.src = u;
+  }
+  // TV: the first shrunk picture is made once the app has settled, so even the first Back to Home has one
+  if (TV) setTimeout(function () {
+    if (gamesNext) return;
+    var u = randomGames(gamesSrc);
+    gamesPicture(u, function (shown) { if (!gamesNext) { gamesNext = shown; gamesNextSrc = u; } });
+  }, 8000);
 
   // Games tile press. Samsung: open the Moonlight app (OneLiberty moonlight-chrome-tizen, app id
   // MoonLightS.MoonlightWasm; needs the application.launch privilege, IvanaFin Tizen 1.0.3+), where
@@ -3138,6 +3169,15 @@ window.IvfWebLoaded = true;
   // ---- data ----------------------------------------------------------------------------------------
   function uid() { return ApiClient.getCurrentUserId(); }
   function imgUrl(id, type, q) { return ApiClient.getUrl('/Items/' + id + '/Images/' + type, q || {}); }
+  // TV: pictures asked for at the size they're drawn (2026-12-03, measured on the S90D): the cast faces
+  // (216 px circles) came at 267x400 and the More Like This posters (230x345) at 400x600 - decoding them
+  // held up the TV's drawing for ~0.5 s when the page opened. The web keeps the bigger ones (sharp on
+  // high-density screens).
+  var PIC = TV ? { logo: { maxHeight: 160 }, face: { fillWidth: 240, fillHeight: 240, quality: 90 }, poster: { maxHeight: 380 } }
+    : { logo: { maxHeight: 240 }, face: { maxHeight: 400 }, poster: { maxHeight: 600 } };
+  function pic_(id, kind, tag) { var q = { tag: tag }; for (var k in PIC[kind]) q[k] = PIC[kind][k]; return imgUrl(id, 'Primary', q); }
+  function logoUrl(id, tag) { return imgUrl(id, 'Logo', { maxHeight: PIC.logo.maxHeight, tag: tag }); }
+  function bdUrl(id, tag) { return imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: tag }); }
   function fmtRuntime(ticks) {
     var min = Math.round((ticks || 0) / 600000000);
     if (!min) return '';
@@ -3160,15 +3200,16 @@ window.IvfWebLoaded = true;
 
   // A film's details fetched ahead (poster selected / OK pressed) and its backdrop downloaded at once,
   // so the page appears quickly. Reused for 15 s (resume positions etc. stay fresh after that).
-  var pre = null, playedId = null;
+  var pre = null, playedId = null, bdPics = {};
   function film(id) {
     if (pre && pre.id === id && Date.now() - pre.t < 15000) return pre.p;
     var p = load(id).then(function (d) {
       var bd = d && d.item && (d.item.BackdropImageTags || [])[0];
-      if (bd) { var im = new Image(); im.src = imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: bd }); }
+      // (kept: render() puts it straight into the page's first frame once it has arrived)
+      if (bd) { var bu = bdUrl(id, bd), im = new Image(); im.src = bu; if (Object.keys(bdPics).length > 20) bdPics = {}; bdPics[bu] = im; }
       // the title logo too (same address as render() asks for): it came ~0.2 s after the page (2026-12-02)
       var lt = d && d.item && d.item.ImageTags && d.item.ImageTags.Logo;
-      if (lt) { var li = new Image(); li.src = imgUrl(id, 'Logo', { maxHeight: 240, tag: lt }); }
+      if (lt) { var li = new Image(); li.src = logoUrl(id, lt); }
       return d;
     });
     pre = { id: id, p: p, t: Date.now() };
@@ -3231,14 +3272,19 @@ window.IvfWebLoaded = true;
   var shownBd = null; // backdrop address of the last page drawn
   function render(data) {
     var it = data.item, id = it.Id;
-    var logo = it.ImageTags && it.ImageTags.Logo ? imgUrl(id, 'Logo', { maxHeight: 240, tag: it.ImageTags.Logo }) : '';
+    var logo = it.ImageTags && it.ImageTags.Logo ? logoUrl(id, it.ImageTags.Logo) : '';
     var bdTag = (it.BackdropImageTags || [])[0];
+    // backdrop already downloaded (fetched while the poster was selected): drawn with the rest of the page
+    // in its first frame, no fade - it used to appear a moment after everything else (user 2026-12-03)
+    var bdNow = bdTag ? bdUrl(id, bdTag) : '', bdPic = bdNow && bdPics[bdNow];
+    var bdReady = !!(bdPic && bdPic.complete && bdPic.naturalWidth) || (bdNow && shownBd === bdNow);
     // one card per person: several roles (Lauren Tom x3 in Batman Beyond) are joined into one (beta round 6)
     var people = (function (list) { var by = {}, out = []; list.forEach(function (p) { var k = p.Id || p.Name; if (by[k]) { if (p.Role && (by[k].Role || '').split(' / ').indexOf(p.Role) < 0) by[k].Role = by[k].Role ? by[k].Role + ' / ' + p.Role : p.Role; return; } by[k] = Object.assign({}, p); out.push(by[k]); }); return out; })(it.People || []).slice(0, 40);
     var chapters = it.Chapters || [];
     // some files name chapters "第 01 章" (Chinese "Chapter 01" - Twin Peaks: FWWM, beta round 6)
     function chapName(n) { var m = /^\s*第\s*(\d+)\s*章\s*$/.exec(n || ''); return m ? 'Chapter ' + m[1] : n; }
-    var h = '<div class="ivf-mv-bd"><div></div></div><div class="ivf-mv-scroll"><div class="ivf-mv-head">' +
+    var h = (bdReady ? '<div class="ivf-mv-bd on" style="transition:none"><div style="background-image:url(\'' + bdNow + '\')"></div></div>' : '<div class="ivf-mv-bd"><div></div></div>') +
+      '<div class="ivf-mv-scroll"><div class="ivf-mv-head">' +
       (logo ? '<img class="ivf-mv-logo" alt="" src="' + logo + '">' : '') +
       '<h1 class="ivf-mv-title"' + (logo ? ' style="display:none"' : '') + '>' + esc(it.Name) + '</h1>' +
       '<div class="ivf-mv-quick">' + quickLine(it, swFilm(id) && window.IvfSw && (window.IvfSw.place(it) || {}).year) + '</div>' +
@@ -3250,7 +3296,7 @@ window.IvfWebLoaded = true;
     if (people.length) {
       h += '<section class="ivf-mv-row cast"><h3>Cast &amp; Crew</h3><div class="ivf-mv-strip">' + people.map(function (p) {
         var ini = (p.Name || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('');
-        var pic = p.PrimaryImageTag ? imgUrl(p.Id, 'Primary', { maxHeight: 400, tag: p.PrimaryImageTag }) : '';
+        var pic = p.PrimaryImageTag ? pic_(p.Id, 'face', p.PrimaryImageTag) : '';
         return '<button type="button" class="ivf-mv-item ivf-mv-person" data-person="' + p.Id + '" title="' + esc(p.Name + (p.Role ? ' - ' + p.Role : '')) + '"><div class="ivf-mv-face"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '>' +
           (pic ? '' : '<i>' + esc(ini) + '</i>') + '</div><div class="ivf-mv-name">' + esc(p.Name) + '</div><div class="ivf-mv-role">' + esc(p.Role || p.Type || '') + '</div></button>';
       }).join('') + '</div></section>';
@@ -3272,7 +3318,7 @@ window.IvfWebLoaded = true;
     h += swStoryRowHtml(data.story);
     if (data.similar.length) {
       h += '<section class="ivf-mv-row"><h3>More Like This</h3><div class="ivf-mv-strip">' + data.similar.map(function (s) {
-        var pic = s.ImageTags && s.ImageTags.Primary ? imgUrl(s.Id, 'Primary', { maxHeight: 600, tag: s.ImageTags.Primary }) : '';
+        var pic = s.ImageTags && s.ImageTags.Primary ? pic_(s.Id, 'poster', s.ImageTags.Primary) : '';
         return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + s.Id + '"' + (s.Type === 'Movie' ? ' data-mv="1"' : '') + '><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
           '<div class="t">' + esc(s.Name) + '</div><div class="s">' + (s.ProductionYear || '') + '</div></button>';
       }).join('') + '</div></section>';
@@ -3295,15 +3341,15 @@ window.IvfWebLoaded = true;
     var lg = root.querySelector('.ivf-mv-logo');
     if (lg) lg.onerror = function () { lg.remove(); root.querySelector('.ivf-mv-title').style.display = ''; };
     if (bdTag) {
-      var url = imgUrl(id, 'Backdrop/0', { maxWidth: 1920, tag: bdTag }), im = new Image();
+      var url = bdNow, im = new Image();
       // redrawn with the same picture (e.g. back from the player): show it at once, no blink + fade
-      if (shownBd === url) {
+      if (shownBd === url && !bdReady) {
         var bd0 = root.querySelector('.ivf-mv-bd');
         bd0.style.transition = 'none'; bd0.firstChild.style.backgroundImage = 'url("' + url + '")'; bd0.classList.add('on');
       }
       shownBd = url;
-      im.onload = function () { if (!cur || cur.id !== id) return; var bd = root.querySelector('.ivf-mv-bd'); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
-      im.src = url;
+      if (!bdReady) im.onload = function () { if (!cur || cur.id !== id) return; var bd = root.querySelector('.ivf-mv-bd'); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
+      if (!bdReady) im.src = url;
     }
     // rows for the remote: buttons, then each strip (the description is plain text - Down goes straight to
     // Cast & Crew, user 2026-12-02)
@@ -3488,7 +3534,7 @@ window.IvfWebLoaded = true;
   function swStoryRowHtml(nb) {
     if (!nb || (!nb.before && !nb.after)) return '';
     function card(x, label) {
-      var pic = x.tag ? imgUrl(x.id, 'Primary', { maxHeight: 600, tag: x.tag }) : '';
+      var pic = x.tag ? pic_(x.id, 'poster', x.tag) : '';
       return '<button type="button" class="ivf-mv-item ivf-mv-poster" data-go="' + x.id + '"><div class="pic"' + (pic ? ' style="background-image:url(\'' + pic + '\')"' : '') + '></div>' +
         '<div class="t">' + esc(x.name) + '</div><div class="s">' + label + (x.year ? ' · ' + esc(x.year) : '') + '</div></button>';
     }
@@ -3760,13 +3806,13 @@ window.IvfWebLoaded = true;
     if (g) {
       var gid = g.getAttribute('data-go');
       remember(gid);
-      preTimer = setTimeout(function () { if (document.activeElement === e.target) film(gid); }, 450);
+      preTimer = setTimeout(function () { if (document.activeElement === e.target) film(gid); }, 300);
       return;
     }
     var c = e.target.closest && e.target.closest('[data-type="Movie"][data-id]');
     if (!TV || !c || c.closest('#' + ROOT_ID)) return;
     remember(c.getAttribute('data-id'));
-    preTimer = setTimeout(function () { if (document.activeElement === e.target) film(c.getAttribute('data-id')); }, 450);
+    preTimer = setTimeout(function () { if (document.activeElement === e.target) film(c.getAttribute('data-id')); }, 300);
   }, true);
   // Back from the player (or any history step) to a film we know: cover the stock page in the same
   // moment, before the browser draws Jellyfin's cached page (a setTimeout alone let it flash)
@@ -6738,8 +6784,14 @@ window.IvfWebLoaded = true;
     var IO = window.IntersectionObserver;
     var KeepIO = function (cb, opts) {
       return new IO(function (entries, obs) {
+        // ...and (2026-12-03) not on a page being scrolled either: each poster that left the screen was
+        // emptied and filled again when it came back, so scrolling a library re-decoded the same posters
+        // over and over (one 11 times in 5 s on the S90D) and each swap restyled the whole page - the
+        // library scrolled at ~6 frames a second. A poster now keeps its picture once it has one.
+        // (pictures only - Jellyfin's lazy pictures carry the 'lazy' class; any other watcher is told as before)
         var keep = entries.filter(function (en) {
-          return en.isIntersecting || !en.target.closest || !en.target.closest('.page.hide');
+          var t = en.target;
+          return en.isIntersecting || !(t.classList && t.classList.contains('lazy')) && !(t.closest && t.closest('.page.hide'));
         });
         if (keep.length) cb(keep, obs);
       }, opts);
@@ -6825,13 +6877,19 @@ window.IvfWebLoaded = true;
       // In some layouts the page starts BEHIND the bar, so padUnderHeader() adds the bar's overlap.
       L + '.page:not(.hide).libraryPage{padding-top:calc(var(--ivf-lib-under,0px) + ' + d + ' * ' + (TV ? 36 : 16) + ') !important}',
       // 5 posters per row (the theme lays this out as a 4-column grid; force a plain 5-across wrap),
-      // top-aligned (Samsung: a 2-line title lifted its poster above the rest of the row)
-      L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap{display:flex !important;flex-wrap:wrap !important;align-items:flex-start !important;grid-template-columns:none !important;',
+      // every card in a row as tall as the tallest one, posters at the top (Samsung: a 2-line title
+      // lifted its poster above the rest of the row; then, with each card only as tall as its own title,
+      // selecting a 2-line title moved the whole page up a little, because the TV centres the selected
+      // card - user 2026-12-03)
+      L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap{display:flex !important;flex-wrap:wrap !important;align-items:stretch !important;grid-template-columns:none !important;',
       // (web: equal gaps both sides, 24 + 24 = Android's 32 + 16, so the posters keep their size)
       'padding-left:calc(' + d + ' * ' + (TV ? 32 : 24) + ') !important;padding-right:calc(' + d + ' * ' + (TV ? 16 : 24) + ') !important;margin:0 !important;width:auto !important;justify-content:flex-start !important;box-sizing:border-box;',
       'gap:0 !important;column-gap:calc(' + d + ' * 16) !important;row-gap:calc(' + d + ' * 25) !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap > .card{width:calc((100% - ' + d + ' * ' + (16 * (COLS - 1)) + ') / ' + COLS + ') !important;max-width:none !important;min-width:0 !important;',
-      'flex:0 0 calc((100% - ' + d + ' * ' + (16 * (COLS - 1)) + ') / ' + COLS + ') !important;margin:0 !important;padding:0 !important;box-sizing:border-box}',
+      'flex:0 0 calc((100% - ' + d + ' * ' + (16 * (COLS - 1)) + ') / ' + COLS + ') !important;margin:0 !important;padding:0 !important;box-sizing:border-box;',
+      // (each card is a <button>, which centres what's inside it from top to bottom: in a row stretched to a
+      // 2-line title, the 1-line cards' posters sat 20px lower - laid out from the top instead)
+      'display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:stretch !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap > .card > .cardBox{margin:0 !important;padding:0 !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer.vertical-wrap > .card .cardScalable{margin:0 !important}',
       L + '.page:not(.hide).libraryPage .itemsContainer .cardScalable{border-radius:calc(var(--ivf-dp) * 4) !important;overflow:hidden}',
@@ -6892,6 +6950,7 @@ window.IvfWebLoaded = true;
       if (row && row !== page && !row.classList.contains('ivf-lib-toolbar') && !row.querySelector('.itemsContainer')) row.classList.add('ivf-lib-toolbar');
     });
     if (!TV) padUnderHeader(page);
+    learnTemplate(page);
     upgradePosters(page);
   }
 
@@ -6923,6 +6982,10 @@ window.IvfWebLoaded = true;
     var w = Math.ceil(box.width * dpr / 100) * 100, h = Math.ceil(box.height * dpr / 100) * 100;
     var m = /[?&](?:fillWidth|maxWidth|width)=(\d+)/i.exec(url);
     if (m && +m[1] >= w) return null; // already sharp enough
+    // close enough (within 10% of the size on screen): the TV asks for 320 px posters drawn 339 px wide -
+    // fetching every poster a second time at 400 px doubled the downloads and picture decoding while a
+    // library opened and scrolled, for no visible difference (2026-12-03, measured on the S90D)
+    if (m && +m[1] >= box.width * dpr * 0.9) return null;
     // (by parameter: a regex taking "&" with each match skipped the next one - fillHeight came out twice,
     // a new address the TV downloaded again on every Back, round 12)
     var i = url.indexOf('?'), base = i < 0 ? url : url.slice(0, i);
@@ -6979,6 +7042,49 @@ window.IvfWebLoaded = true;
     var im = new Image();
     im.onload = fn; // (a failed download keeps Jellyfin's own picture)
     im.src = url;
+  }
+
+  // TV: a library's first posters downloaded while its tile is selected on Home, so they're already
+  // there when the library opens (they came ~0.5 s after the grid, user 2026-12-03). The poster address
+  // must be exactly the one Jellyfin will ask for: its shape is learnt from the last library shown
+  // (Jellyfin sizes posters for the screen), with this item's id and picture tag put in.
+  var TPL_KEY = 'ivf-poster-tpl';
+  function learnTemplate(page) {
+    if (!TV) return;
+    var box = page.querySelector('.itemsContainer .card .cardImageContainer[style*="Images/Primary"]');
+    var mm = box && /url\(["']?([^"')]+)["']?\)/.exec(box.style.backgroundImage);
+    var u = mm && mm[1], m = u && /\/Items\/([0-9a-f]{32})\/Images\/Primary\?.*?\btag=([0-9a-f]+)/i.exec(u);
+    if (!m) return;
+    var tpl = u.replace(m[1], '{id}').replace('tag=' + m[2], 'tag={tag}');
+    if (/fillWidth=400&fillHeight=600$/.test(tpl)) return; // our own sharper copy, not Jellyfin's address
+    try { if (localStorage.getItem(TPL_KEY) !== tpl) localStorage.setItem(TPL_KEY, tpl); } catch (e) {}
+  }
+  var warm = { id: '', t: 0, keep: [] }, warmTimer = null;
+  function warmLibrary(libId) {
+    var tpl = null;
+    try { tpl = localStorage.getItem(TPL_KEY); } catch (e) {}
+    var api = window.ApiClient;
+    if (!tpl || !api || !api.getCurrentUserId || (warm.id === libId && Date.now() - warm.t < 120000)) return;
+    warm.id = libId; warm.t = Date.now();
+    api.getItems(api.getCurrentUserId(), {
+      ParentId: libId, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'SortName,ProductionYear',
+      SortOrder: 'Ascending', Limit: 15, ImageTypeLimit: 1, EnableImageTypes: 'Primary', EnableUserData: false
+    }).then(function (r) {
+      // (kept for 2 minutes so the browser holds on to them)
+      warm.keep = ((r && r.Items) || []).filter(function (it) { return it.ImageTags && it.ImageTags.Primary; }).map(function (it) {
+        var im = new Image();
+        im.src = tpl.replace('{id}', it.Id).replace('{tag}', it.ImageTags.Primary);
+        return im;
+      });
+    }, function () {});
+  }
+  if (TV) {
+    document.addEventListener('focusin', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('#ivf-shome .ivf-sh-tile[data-id]');
+      clearTimeout(warmTimer);
+      if (!t) return;
+      warmTimer = setTimeout(function () { if (document.activeElement === t) warmLibrary(t.getAttribute('data-id')); }, 300);
+    }, true);
   }
   window.addEventListener('resize', function () {
     sizeGen++;
@@ -9092,27 +9198,30 @@ window.IvfSwPlanets = {"version":"2026-11-19","credit":"Pictures: Wookieepedia (
     '.ivf-welcome.ivf-out{opacity:0}',
     '.ivf-welcome-glow{position:absolute;width:95vh;height:95vh;border-radius:50%;background:radial-gradient(circle,rgba(0,164,220,.18) 0%,transparent 65%);',
     'animation:ivfGlow 3s ease-in-out infinite}',
-    '.ivf-welcome-cat{position:relative;width:44vh;height:44vh;border-radius:50%;background:center/cover no-repeat;',
+    '.ivf-welcome-cat{position:relative;display:block;width:44vh;height:44vh;border-radius:50%;object-fit:cover;background:#222;',
     'box-shadow:0 0 0 .8vh rgba(255,255,255,.9),0 1.5vh 6vh rgba(0,0,0,.8);animation:ivfBreathe 2.6s ease-in-out infinite, ivfIn .6s ease-out both}',
     '.ivf-welcome-hi{position:relative;font-size:8.5vh;font-weight:700;letter-spacing:.02em;animation:ivfIn .6s .15s ease-out both}',
     '.ivf-welcome-line{position:relative;font-size:4.2vh;opacity:.8;min-height:5.4vh;animation:ivfIn .6s .3s ease-out both;transition:opacity .3s}',
     '.ivf-welcome-dots{position:relative;display:flex;gap:2vh;margin-top:1.5vh;animation:ivfIn .6s .45s ease-out both}',
-    '.ivf-welcome-dots span{width:2.2vh;height:2.2vh;border-radius:50%;background:#fff;animation:ivfDot 1.2s ease-in-out infinite}',
-    '.ivf-welcome-dots span:nth-child(2){animation-delay:.15s}',
-    '.ivf-welcome-dots span:nth-child(3){animation-delay:.3s}',
+    '.ivf-welcome-dots span{width:2.2vh;height:2.2vh;border-radius:50%;background:#fff;animation:ivfDot 1.4s ease-in-out infinite}',
+    '.ivf-welcome-dots span:nth-child(2){animation-delay:.2s}',
+    '.ivf-welcome-dots span:nth-child(3){animation-delay:.4s}',
     '@keyframes ivfBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}',
     '@keyframes ivfGlow{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.1);opacity:1}}',
-    '@keyframes ivfDot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-2vh);opacity:1}}',
+    '@keyframes ivfDot{0%,80%,100%{transform:scale(.6);opacity:.3}40%{transform:scale(1);opacity:1}}',
     '@keyframes ivfIn{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}'
   ].join('');
-  (document.head || document.documentElement).appendChild(style);
+  // (the app's own welcome screen brings these rules in <head> - adding them again restarted all its
+  // animations; an older app build left them in <body>, where they get removed, so they're added then)
+  var ownStyle = document.getElementById('ivf-welcome-static-style');
+  if (!staticEl || !ownStyle || !document.head.contains(ownStyle)) (document.head || document.documentElement).appendChild(style);
 
   var el = staticEl;
   if (!el) {
     el = document.createElement('div');
     el.className = 'ivf-welcome';
     el.innerHTML = '<div class="ivf-welcome-glow"></div>' +
-      '<div class="ivf-welcome-cat" style="background-image:url(\'' + CAT + '\')"></div>' +
+      '<img class="ivf-welcome-cat" alt="" src="' + CAT + '">' +
       '<div class="ivf-welcome-hi"></div>' +
       '<div class="ivf-welcome-line"></div>' +
       '<div class="ivf-welcome-dots"><span></span><span></span><span></span></div>';

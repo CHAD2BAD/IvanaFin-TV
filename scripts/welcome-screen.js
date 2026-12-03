@@ -43,27 +43,30 @@
     '.ivf-welcome.ivf-out{opacity:0}',
     '.ivf-welcome-glow{position:absolute;width:95vh;height:95vh;border-radius:50%;background:radial-gradient(circle,rgba(0,164,220,.18) 0%,transparent 65%);',
     'animation:ivfGlow 3s ease-in-out infinite}',
-    '.ivf-welcome-cat{position:relative;width:44vh;height:44vh;border-radius:50%;background:center/cover no-repeat;',
+    '.ivf-welcome-cat{position:relative;display:block;width:44vh;height:44vh;border-radius:50%;object-fit:cover;background:#222;',
     'box-shadow:0 0 0 .8vh rgba(255,255,255,.9),0 1.5vh 6vh rgba(0,0,0,.8);animation:ivfBreathe 2.6s ease-in-out infinite, ivfIn .6s ease-out both}',
     '.ivf-welcome-hi{position:relative;font-size:8.5vh;font-weight:700;letter-spacing:.02em;animation:ivfIn .6s .15s ease-out both}',
     '.ivf-welcome-line{position:relative;font-size:4.2vh;opacity:.8;min-height:5.4vh;animation:ivfIn .6s .3s ease-out both;transition:opacity .3s}',
     '.ivf-welcome-dots{position:relative;display:flex;gap:2vh;margin-top:1.5vh;animation:ivfIn .6s .45s ease-out both}',
-    '.ivf-welcome-dots span{width:2.2vh;height:2.2vh;border-radius:50%;background:#fff;animation:ivfDot 1.2s ease-in-out infinite}',
-    '.ivf-welcome-dots span:nth-child(2){animation-delay:.15s}',
-    '.ivf-welcome-dots span:nth-child(3){animation-delay:.3s}',
+    '.ivf-welcome-dots span{width:2.2vh;height:2.2vh;border-radius:50%;background:#fff;animation:ivfDot 1.4s ease-in-out infinite}',
+    '.ivf-welcome-dots span:nth-child(2){animation-delay:.2s}',
+    '.ivf-welcome-dots span:nth-child(3){animation-delay:.4s}',
     '@keyframes ivfBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}',
     '@keyframes ivfGlow{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.1);opacity:1}}',
-    '@keyframes ivfDot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-2vh);opacity:1}}',
+    '@keyframes ivfDot{0%,80%,100%{transform:scale(.6);opacity:.3}40%{transform:scale(1);opacity:1}}',
     '@keyframes ivfIn{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}'
   ].join('');
-  (document.head || document.documentElement).appendChild(style);
+  // (the app's own welcome screen brings these rules in <head> - adding them again restarted all its
+  // animations; an older app build left them in <body>, where they get removed, so they're added then)
+  var ownStyle = document.getElementById('ivf-welcome-static-style');
+  if (!staticEl || !ownStyle || !document.head.contains(ownStyle)) (document.head || document.documentElement).appendChild(style);
 
   var el = staticEl;
   if (!el) {
     el = document.createElement('div');
     el.className = 'ivf-welcome';
     el.innerHTML = '<div class="ivf-welcome-glow"></div>' +
-      '<div class="ivf-welcome-cat" style="background-image:url(\'' + CAT + '\')"></div>' +
+      '<img class="ivf-welcome-cat" alt="" src="' + CAT + '">' +
       '<div class="ivf-welcome-hi"></div>' +
       '<div class="ivf-welcome-line"></div>' +
       '<div class="ivf-welcome-dots"><span></span><span></span><span></span></div>';

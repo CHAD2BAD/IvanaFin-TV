@@ -46,8 +46,8 @@ $shim = '<script src="$WEBAPIS/webapis/webapis.js"></script><script>window.appMo
 $html = $html.Insert($m.Index + $m.Length, '<script defer="defer" src="ivanafin.js"></script>').Insert($m.Index, $shim)
 $welcome = [IO.File]::ReadAllText((Join-Path $root 'welcome.html'))
 if ($html -notmatch '<div class="splashLogo"></div>') { throw 'splashLogo element not found in index.html' }
-$html = $html.Replace('<div class="splashLogo"></div>', $welcome)
-[IO.File]::WriteAllBytes((Join-Path $stage 'www\ivf-welcome-cat.jpg'), [Convert]::FromBase64String($cat))
+# (the cat picture goes inside the page itself - see welcome.html)
+$html = $html.Replace('<div class="splashLogo"></div>', $welcome.Replace('__IVF_CAT_B64__', $cat))
 [IO.File]::WriteAllText((Join-Path $stage 'www\index.html'), $html, $utf8)
 
 # 4) Unsigned .wgt (zip, '/' entry names - Tizen rejects '\')
