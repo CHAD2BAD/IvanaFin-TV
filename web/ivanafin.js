@@ -3201,12 +3201,57 @@ window.IvfWebLoaded = true;
   // A film's details fetched ahead (poster selected / OK pressed) and its backdrop downloaded at once,
   // so the page appears quickly. Reused for 15 s (resume positions etc. stay fresh after that).
   var pre = null, playedId = null, bdPics = {};
+  // TV: the backdrop is decoded ahead, away from the page (2026-12-03, measured on the S90D): drawn as a
+  // CSS picture, the TV decoded the 1920x1080 backdrop (often a 2.4 MB WebP) when the page opened - twice,
+  // ~135 ms each - and drew nothing until it was done. Now it's downloaded and decoded in the background
+  // while the poster is selected (createImageBitmap: the screen keeps moving meanwhile) and the page puts
+  // the finished picture on a canvas - no decoding when it opens. The last 3 are kept.
+  var BM = TV && typeof window.createImageBitmap === 'function' && typeof window.fetch === 'function';
+  var bdBms = {}, bdOrder = [];
+  function bdBitmap(url) {
+    if (bdBms[url]) return bdBms[url];
+    var e = { bm: null };
+    e.p = fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(function (b) { return createImageBitmap(b); })
+      .then(function (bm) {
+        if (bdBms[url] !== e) { if (bm.close) bm.close(); return null; } // dropped meanwhile
+        e.bm = bm;
+        return bm;
+      }, function () {
+        if (bdBms[url] === e) { delete bdBms[url]; var i = bdOrder.indexOf(url); if (i >= 0) bdOrder.splice(i, 1); }
+        return null;
+      });
+    bdBms[url] = e; bdOrder.push(url);
+    while (bdOrder.length > 3) {
+      var old = bdBms[bdOrder[0]];
+      delete bdBms[bdOrder.shift()];
+      if (old && old.bm && old.bm.close) old.bm.close();
+    }
+    return e;
+  }
+  function bmOk(bm) { return !!(bm && bm.width && bm.height); } // (a closed bitmap has no size)
+  // the backdrop on a canvas inside the backdrop box: whole screen, same crop as the CSS (centre top, cover)
+  function drawBd(box, bm) {
+    try {
+      var W = window.innerWidth, H = window.innerHeight, c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
+      var s = Math.max(W / bm.width, H / bm.height), dw = bm.width * s, dh = bm.height * s;
+      c.getContext('2d').drawImage(bm, (W - dw) / 2, 0, dw, dh);
+      box.appendChild(c);
+      return true;
+    } catch (err) { return false; }
+  }
   function film(id) {
     if (pre && pre.id === id && Date.now() - pre.t < 15000) return pre.p;
     var p = load(id).then(function (d) {
       var bd = d && d.item && (d.item.BackdropImageTags || [])[0];
       // (kept: render() puts it straight into the page's first frame once it has arrived)
-      if (bd) { var bu = bdUrl(id, bd), im = new Image(); im.src = bu; if (Object.keys(bdPics).length > 20) bdPics = {}; bdPics[bu] = im; }
+      if (bd) {
+        var bu = bdUrl(id, bd);
+        if (BM) bdBitmap(bu);
+        else { var im = new Image(); im.src = bu; if (Object.keys(bdPics).length > 20) bdPics = {}; bdPics[bu] = im; }
+      }
       // the title logo too (same address as render() asks for): it came ~0.2 s after the page (2026-12-02)
       var lt = d && d.item && d.item.ImageTags && d.item.ImageTags.Logo;
       if (lt) { var li = new Image(); li.src = logoUrl(id, lt); }
@@ -3277,13 +3322,16 @@ window.IvfWebLoaded = true;
     // backdrop already downloaded (fetched while the poster was selected): drawn with the rest of the page
     // in its first frame, no fade - it used to appear a moment after everything else (user 2026-12-03)
     var bdNow = bdTag ? bdUrl(id, bdTag) : '', bdPic = bdNow && bdPics[bdNow];
-    var bdReady = !!(bdPic && bdPic.complete && bdPic.naturalWidth) || (bdNow && shownBd === bdNow);
+    // TV: decoded ahead (see bdBitmap) - ready, or still on its way
+    var bmE = BM && bdNow ? bdBitmap(bdNow) : null, bmNow = bmE && bmOk(bmE.bm) ? bmE.bm : null;
+    var bdReady = !!bmNow || !!(bdPic && bdPic.complete && bdPic.naturalWidth) || (bdNow && shownBd === bdNow);
     // one card per person: several roles (Lauren Tom x3 in Batman Beyond) are joined into one (beta round 6)
     var people = (function (list) { var by = {}, out = []; list.forEach(function (p) { var k = p.Id || p.Name; if (by[k]) { if (p.Role && (by[k].Role || '').split(' / ').indexOf(p.Role) < 0) by[k].Role = by[k].Role ? by[k].Role + ' / ' + p.Role : p.Role; return; } by[k] = Object.assign({}, p); out.push(by[k]); }); return out; })(it.People || []).slice(0, 40);
     var chapters = it.Chapters || [];
     // some files name chapters "第 01 章" (Chinese "Chapter 01" - Twin Peaks: FWWM, beta round 6)
     function chapName(n) { var m = /^\s*第\s*(\d+)\s*章\s*$/.exec(n || ''); return m ? 'Chapter ' + m[1] : n; }
-    var h = (bdReady ? '<div class="ivf-mv-bd on" style="transition:none"><div style="background-image:url(\'' + bdNow + '\')"></div></div>' : '<div class="ivf-mv-bd"><div></div></div>') +
+    var h = (bmNow ? '<div class="ivf-mv-bd on" style="transition:none"><div></div></div>' // (canvas added below)
+      : bdReady ? '<div class="ivf-mv-bd on" style="transition:none"><div style="background-image:url(\'' + bdNow + '\')"></div></div>' : '<div class="ivf-mv-bd"><div></div></div>') +
       '<div class="ivf-mv-scroll"><div class="ivf-mv-head">' +
       (logo ? '<img class="ivf-mv-logo" alt="" src="' + logo + '">' : '') +
       '<h1 class="ivf-mv-title"' + (logo ? ' style="display:none"' : '') + '>' + esc(it.Name) + '</h1>' +
@@ -3341,15 +3389,28 @@ window.IvfWebLoaded = true;
     var lg = root.querySelector('.ivf-mv-logo');
     if (lg) lg.onerror = function () { lg.remove(); root.querySelector('.ivf-mv-title').style.display = ''; };
     if (bdTag) {
-      var url = bdNow, im = new Image();
+      var url = bdNow, im = new Image(), bdBox = root.querySelector('.ivf-mv-bd');
       // redrawn with the same picture (e.g. back from the player): show it at once, no blink + fade
       if (shownBd === url && !bdReady) {
-        var bd0 = root.querySelector('.ivf-mv-bd');
-        bd0.style.transition = 'none'; bd0.firstChild.style.backgroundImage = 'url("' + url + '")'; bd0.classList.add('on');
+        bdBox.style.transition = 'none'; bdBox.firstChild.style.backgroundImage = 'url("' + url + '")'; bdBox.classList.add('on');
       }
       shownBd = url;
-      if (!bdReady) im.onload = function () { if (!cur || cur.id !== id) return; var bd = root.querySelector('.ivf-mv-bd'); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
-      if (!bdReady) im.src = url;
+      var asCss = function () { bdBox.firstChild.style.backgroundImage = 'url("' + url + '")'; };
+      // TV, decoded ahead: on the canvas now (if the canvas fails, as a CSS picture)
+      if (bmNow && !drawBd(bdBox.firstChild, bmNow)) asCss();
+      if (!bdReady) {
+        var shown = function () { return cur && cur.id === id && root.contains(bdBox); };
+        // TV, still being decoded: faded in on the canvas when it's ready (as a CSS picture if that fails)
+        if (bmE) bmE.p.then(function (bm) {
+          if (!shown()) return;
+          if (!(bmOk(bm) && drawBd(bdBox.firstChild, bm))) { im.onload = function () { if (shown()) { asCss(); bdBox.classList.add('on'); } }; im.src = url; return; }
+          bdBox.classList.add('on');
+        });
+        else {
+          im.onload = function () { if (shown()) { asCss(); bdBox.classList.add('on'); } };
+          im.src = url;
+        }
+      }
     }
     // rows for the remote: buttons, then each strip (the description is plain text - Down goes straight to
     // Cast & Crew, user 2026-12-02)
