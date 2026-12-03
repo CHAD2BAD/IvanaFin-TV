@@ -43,8 +43,9 @@
     '.ivf-welcome.ivf-out{opacity:0}',
     '.ivf-welcome-glow{position:absolute;width:95vh;height:95vh;border-radius:50%;background:radial-gradient(circle,rgba(0,164,220,.18) 0%,transparent 65%);',
     'animation:ivfGlow 3s ease-in-out infinite}',
+    // (the cat has no fade-in: starting see-through, the TV put off drawing it - it came ~0.5 s after the text, 2026-12-03)
     '.ivf-welcome-cat{position:relative;display:block;width:44vh;height:44vh;border-radius:50%;object-fit:cover;background:#222;',
-    'box-shadow:0 0 0 .8vh rgba(255,255,255,.9),0 1.5vh 6vh rgba(0,0,0,.8);animation:ivfBreathe 2.6s ease-in-out infinite, ivfIn .6s ease-out both}',
+    'box-shadow:0 0 0 .8vh rgba(255,255,255,.9),0 1.5vh 6vh rgba(0,0,0,.8);animation:ivfBreathe 2.6s ease-in-out infinite}',
     '.ivf-welcome-hi{position:relative;font-size:8.5vh;font-weight:700;letter-spacing:.02em;animation:ivfIn .6s .15s ease-out both}',
     '.ivf-welcome-line{position:relative;font-size:4.2vh;opacity:.8;min-height:5.4vh;animation:ivfIn .6s .3s ease-out both;transition:opacity .3s}',
     '.ivf-welcome-dots{position:relative;display:flex;gap:2vh;margin-top:1.5vh;animation:ivfIn .6s .45s ease-out both}',

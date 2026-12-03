@@ -3,7 +3,8 @@
 .ivf-welcome{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;opacity:1;transition:opacity .45s ease;font-family:inherit;color:#fff;pointer-events:none}
 .ivf-welcome.ivf-out{opacity:0}
 .ivf-welcome-glow{position:absolute;width:95vh;height:95vh;border-radius:50%;background:radial-gradient(circle,rgba(0,164,220,.18) 0%,transparent 65%);animation:ivfGlow 3s ease-in-out infinite}
-.ivf-welcome-cat{position:relative;display:block;width:44vh;height:44vh;border-radius:50%;object-fit:cover;background:#222;box-shadow:0 0 0 .8vh rgba(255,255,255,.9),0 1.5vh 6vh rgba(0,0,0,.8);animation:ivfBreathe 2.6s ease-in-out infinite, ivfIn .6s ease-out both}
+/* (the cat has no fade-in: starting see-through, the TV put off drawing it - it came ~0.5 s after the text, 2026-12-03) */
+.ivf-welcome-cat{position:relative;display:block;width:44vh;height:44vh;border-radius:50%;object-fit:cover;background:#222;box-shadow:0 0 0 .8vh rgba(255,255,255,.9),0 1.5vh 6vh rgba(0,0,0,.8);animation:ivfBreathe 2.6s ease-in-out infinite}
 .ivf-welcome-hi{position:relative;font-size:8.5vh;font-weight:700;letter-spacing:.02em;animation:ivfIn .6s .15s ease-out both}
 .ivf-welcome-line{position:relative;font-size:4.2vh;opacity:.8;min-height:5.4vh;animation:ivfIn .6s .3s ease-out both;transition:opacity .3s}
 .ivf-welcome-dots{position:relative;display:flex;gap:2vh;margin-top:1.5vh;animation:ivfIn .6s .45s ease-out both}
@@ -40,6 +41,20 @@
   // add them again, which restarted every animation on screen - the jumpy dots, 2026-12-03)
   var st = document.getElementById('ivf-welcome-static-style');
   if (st) document.head.appendChild(st);
+  // The cat is drawn onto a canvas here and now (2026-12-03, filmed frame by frame on the S90D): as a
+  // picture, the TV only finished decoding it after Jellyfin's start-up work - the text and dots were on
+  // screen ~0.7 s (a cold start: ~2 s) before the cat. The picture is already loaded at this point (it's
+  // inside the page), so the canvas holds the finished cat for the very first frame. Same size/crop/ring.
+  try {
+    var cat = el.querySelector('.ivf-welcome-cat');
+    if (cat && cat.complete && cat.naturalWidth) {
+      var w = cat.naturalWidth, h = cat.naturalHeight, s = Math.min(w, h), cv = document.createElement('canvas');
+      cv.width = cv.height = s;
+      cv.getContext('2d').drawImage(cat, (w - s) / 2, (h - s) / 2, s, s, 0, 0, s, s);
+      cv.className = cat.className;
+      cat.parentNode.replaceChild(cv, cat);
+    }
+  } catch (e) {}
   el.querySelector('.ivf-welcome-line').textContent = lines[Math.floor(Math.random() * lines.length)];
   // Safety: if the server's script never takes over (server unreachable), don't block the app
   setTimeout(function () {
