@@ -1,9 +1,9 @@
 {
-    "id": "org.ivanafin.tv",
-    "version": "1.0.0",
+    "id": "org.ivanafin.app",
+    "version": "0.1.0",
     "vendor": "CHAD2BAD",
     "type": "web",
-    "main": "www/index.html",
+    "main": "index.html",
     "title": "IvanaFin",
     "icon": "icon.png",
     "largeIcon": "largeIcon.png",

@@ -4,17 +4,20 @@
 
 IvanaFin is a [Jellyfin](https://jellyfin.org) app for **Samsung** (Tizen) and **LG** (webOS) smart TVs, with
 its own look: a big-tile home screen, full-screen film and show pages, a music library in the style of a TV
-music app, and extras for Star Wars films and shows. The same look is also available for Jellyfin in a
-browser (see [Jellyfin web](#jellyfin-web)), and for Android TV / Fire TV as
-[IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Android).
+music app, and extras for Star Wars films and shows. It works with **any Jellyfin server**, and nothing needs
+to be installed on the server.
 
-Both TV apps work with **any Jellyfin server**. Nothing needs to be installed on the server: the IvanaFin
-look is built into the app.
+**IvanaFin 2.0 is a new app.** Up to 1.2.2, IvanaFin was Jellyfin's own web client with IvanaFin's pages on top.
+From 2.0 it is written from scratch for TVs and talks to your Jellyfin server directly, so it starts and
+responds much faster. It has its own app id, so it installs **next to** IvanaFin 1.x: once 2.0 works for you,
+uninstall the old one from the TV. (The 1.x apps are still under [Releases](../../releases).)
 
-> **Status:** early. The Samsung app runs every day on the author's Samsung S90D (Tizen 9).
-> The LG app has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV: everything works there
-> except video, which the simulator can't play at all (LG TVs play Jellyfin's video streams themselves; the
-> simulator has no player for them). If something doesn't work on your TV, please [open an issue](../../issues).
+There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)), and for Android
+TV / Fire TV as [IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Android).
+
+> **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
+> code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. If something doesn't work
+> on your TV, please [open an issue](../../issues).
 
 **Contents:** [What you get](#what-you-get) · [Install on Samsung](#install-on-samsung) ·
 [Install on LG](#install-on-lg) · [Discover needs Seerr](#discover-needs-seerr) ·
@@ -22,22 +25,31 @@ look is built into the app.
 
 ## What you get
 
-<p align="center"><img src="images/samsung-home.jpg" width="720" alt="IvanaFin home screen with four big tiles: Movies, TV, Songs and Other"><br><sub>The home screen on a Samsung TV</sub></p>
+<p align="center"><img src="images/home.jpg" width="720" alt="IvanaFin home screen: Search, Discover, SyncPlay and Settings above four big tiles - Movies, TV, Songs and Other"><br><sub>The home screen</sub></p>
 
-- **Home:** big tiles for your libraries. The first time, IvanaFin shows your biggest Movies, Shows and
-  Music library, plus a library named **Other** if you have one. To choose the tiles yourself, open Jellyfin's
-  **Settings > Home**: the library order and the *Display in My Media* ticks decide which tiles appear
-  and in which order. This is saved on your server, so it is the same on every TV.
-- **Film and show pages** in full screen, with cast, chapters (Scenes) and More Like This.
-- **Music:** artist pages with Popular songs and Albums / EPs & Singles / Mixtapes rows. These come from
-  [Deezer](https://www.deezer.com): the artist's name is sent to Deezer's free public API when the page opens.
+- **Sign in with Quick Connect:** type your server's address, then approve the code from Jellyfin on your
+  phone or computer (*profile > Quick Connect*). Quick Connect must be switched on in *Dashboard > General*.
+  More people can be added under **Settings > Who's watching**.
+- **Home:** big tiles for your libraries, each showing a picture from that library. The first time, IvanaFin
+  shows your biggest Movies, Shows and Music library, plus a library named **Other** if you have one. Choose
+  the tiles under **Settings > Library tiles** (or Jellyfin's *Settings > Home*: the library order and the
+  *Display in My Media* ticks) - this is saved on your server, so it is the same on every TV.
+- **Film and show pages** in full screen, with seasons and episodes, cast (and each actor's page), chapters and
+  More Like This. Pages fade in softly.
+- **The player:** audio and subtitle tracks, video quality, playback speed, picture shape, skip previews
+  (where your server makes trickplay pictures), skip intro / credits, the next episode, and subtitle size,
+  look and position in **Settings**.
+- **Music:** home, albums, artists, playlists, search and a Now Playing screen; music keeps playing while you
+  browse.
 - **Star Wars extras** for the official films and shows (matched by their TMDB id): Featured Planets,
   Characters and Starships rows with a card for each, the in-universe year, the opening crawl and
-  "In Story Order". A library that is mostly Star Wars gets a timeline sort button.
+  "In Story Order".
+- **Search**, **SyncPlay** (watch together with other Jellyfin apps), and control from Jellyfin on your phone
+  (*cast* to the TV).
 - **Discover** (browse and request films and shows) - **needs Seerr set up first** (see below).
 - The TV remote works throughout: arrows, OK, Back, and Play / Pause / Stop / Rewind / Fast-forward.
 
-<p align="center"><img src="images/lg-home.jpg" width="720" alt="IvanaFin home screen with Search, Discover and Settings above four big tiles: Movies, TV, Songs and Other"><br><sub>The same home screen on an LG TV (webOS simulator)</sub></p>
+<p align="center"><img src="images/film.jpg" width="720" alt="IvanaFin film page for The Empire Strikes Back: the poster art full screen, the title logo, year, rating and a Play button"><br><sub>A film page</sub></p>
 
 ## Install on Samsung
 
@@ -82,10 +94,9 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
 
 ## Discover needs Seerr
 
-<p align="center"><img src="images/samsung-discover.jpg" width="720" alt="IvanaFin Discover page: a featured film at the top and a Trending row of posters"><br><sub>Discover on a Samsung TV</sub></p>
-
-Everything else works with a plain Jellyfin server, but **Discover only appears if your server has
-[Seerr](https://github.com/seerr-team/seerr) set up**. Without it, the Discover tile and button are hidden.
+Everything else works with a plain Jellyfin server, but **Discover only works if your server has
+[Seerr](https://github.com/seerr-team/seerr) set up**. Without it, the Discover button is still there, but its rows
+say *Couldn't load this row*.
 To turn it on:
 
 1. Set up the download side first. All of these are needed - Discover depends on them working together:
@@ -121,7 +132,7 @@ To turn it on:
 
 ## Jellyfin web
 
-The same IvanaFin look for Jellyfin in a **browser**, on your own server. It is added once, through the
+IvanaFin for Jellyfin in a **browser**, on your own server. It is built on Jellyfin's own web client, so it has the earlier IvanaFin design (as in IvanaFin 1.x), not the new TV app. It is added once, through the
 [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin; your server then loads
 IvanaFin from this repository, so it stays up to date by itself. It changes Jellyfin web for **everyone** who
 uses your server in a browser, and brings the ElegantFin theme with IvanaFin's colours - if you already use a
@@ -181,35 +192,40 @@ Updates arrive by themselves within about 12 hours of a new version here (that's
 
 ## Build it yourself
 
-Windows PowerShell, with a Jellyfin server's web client on the same computer. The LG app also needs
-[Node.js](https://nodejs.org) and LG's CLI (`npm install -g @webos-tools/cli`).
+Windows PowerShell. The LG app also needs [Node.js](https://nodejs.org) and LG's CLI
+(`npm install -g @webos-tools/cli`).
 
 ```
-powershell -File build.ps1 [-WebDir <folder of jellyfin-web>] [-Only samsung|lg|web]
+powershell -ExecutionPolicy Bypass -File build.ps1 -Unsigned     # Samsung: IvanaFin.wgt (unsigned)
+powershell -ExecutionPolicy Bypass -File build.ps1 -Only lg      # LG: IvanaFin.ipk
+powershell -ExecutionPolicy Bypass -File web\build.ps1           # Jellyfin web: web\ivanafin.js
 ```
 
-This writes `IvanaFin.wgt` (Samsung, unsigned), `IvanaFin.ipk` (LG) and `web\ivanafin.js` (the file Jellyfin
-web loads). `-WebDir` defaults to `C:\Program Files\Jellyfin\Server\jellyfin-web`. Use the web client of the
-same Jellyfin version as your server. To try the LG app without a TV, LG's free
+With an [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) certificate and Tizen's `sdb`,
+`build.ps1 -Tv <TV address>` also signs the Samsung app and installs it on the TV (`tools\sign-install.ps1`).
+To try the LG app without a TV, LG's free
 [webOS TV Simulator](https://webostv.developer.lge.com/develop/tools/simulator-installation) opens the
 unpacked app in `build\lg`.
 
-Layout: `scripts\` (the IvanaFin scripts), `public\` (theme, welcome picture, version) and `welcome.html` are
-shared; `samsung\` and `lg\` hold each TV's app shell and build script; `web\` is the Jellyfin web version.
+Layout: `src\` is the TV app, the same for Samsung and LG (`src\js` has one file per screen, joined into
+`app.js` by build.ps1; the differences between the two TVs are in `src\js\platform.js`). `samsung\` and `lg\`
+hold each TV's app details and icons. The Jellyfin web version is `web\` with the scripts in `scripts\`;
+`seerr-helper\` is the optional Cancel helper for Discover.
 
 ## Credits and licences
 
-- **Jellyfin** web client (inside the `.wgt` and `.ipk`) - GPL-2.0. The Tizen shell (`samsung\tizen.js`,
-  `config.xml`) follows [jellyfin-tizen](https://github.com/jellyfin/jellyfin-tizen), the webOS shell
-  (`lg\webos.js`, `appinfo.json`) follows [jellyfin-webos](https://github.com/jellyfin/jellyfin-webos) - both MPL-2.0.
-- **ElegantFin** theme by lscambo13 (loaded from its CDN) - see its own licence.
+- The TV apps are IvanaFin's own code. They use [Roboto](https://fonts.google.com/specimen/Roboto) and
+  [Material Icons](https://fonts.google.com/icons) by Google (Apache License 2.0), included in the app.
+- The **Jellyfin web** version runs inside Jellyfin's web client (GPL-2.0) and loads the **ElegantFin** theme
+  by lscambo13 from its CDN - see its own licence.
+- The Jellyfin web version's artist pages use [Deezer](https://www.deezer.com)'s public API (the artist's name is
+  sent to it when the page opens); IvanaFin is not affiliated with Deezer.
 - **JavaScript Injector** and **Jellyfin Enhanced** plugins by n00bcodr.
 - **Star Wars facts** shown in the Planets / Characters / Starships rows are summarised from
   [Wookieepedia](https://starwars.fandom.com) (text under CC BY-SA 3.0). The pictures are copies from
   Wookieepedia kept in the [IvanaFin repo](https://github.com/CHAD2BAD/IvanaFin-Android/tree/main/extras/star-wars);
   they belong to their owners. Star Wars is a trademark of Lucasfilm Ltd. This project is not affiliated
   with Lucasfilm or Disney.
-- **Deezer** data is used for artist pages through Deezer's public API; IvanaFin is not affiliated with Deezer.
 - Samsung and Tizen are trademarks of Samsung Electronics; LG and webOS are trademarks of LG Electronics.
   This project is not affiliated with Samsung or LG.
 

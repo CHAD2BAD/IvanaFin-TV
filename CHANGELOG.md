@@ -1,5 +1,25 @@
 # Changes
 
+## IvanaFin 2.0 - a new app
+
+IvanaFin for Samsung and LG has been written again from scratch. Up to 1.2.2 it was Jellyfin's own web
+client with IvanaFin's pages on top; 2.0 is a TV app of its own that talks to your Jellyfin server directly.
+
+- **Much faster:** it starts in a moment, pages open at once and the remote never waits.
+- **Sign in with Quick Connect** (approve a code from your phone), and switch between people under
+  Settings > Who's watching.
+- **New player:** audio and subtitle tracks, video quality, playback speed, picture shape, skip previews,
+  skip intro / credits and Up next, all from the remote.
+- **SyncPlay** (watch together) and control from Jellyfin on your phone.
+- **Settings in the app:** library tiles, Games tile, audio and subtitle languages, subtitle size / look /
+  position, skip times, video quality.
+- Pages fade in softly.
+- Same look as before: big-tile home, full-screen film and show pages, Music, Discover and the Star Wars extras.
+
+2.0 has its own app id, so it installs **next to** IvanaFin 1.x. When it works for you, uninstall the old one.
+The Jellyfin web version is unchanged (it stays on the 1.x design).
+
+
 ## IvanaFin 1.2.2 - what's new
 
 Faster, smoother TV apps after a round of speed testing on a real Samsung TV, plus music that wouldn't play on Samsung.
