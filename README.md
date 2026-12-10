@@ -7,10 +7,8 @@ its own look: a big-tile home screen, full-screen film and show pages, a music l
 music app, and extras for Star Wars films and shows. It works with **any Jellyfin server**, and nothing needs
 to be installed on the server.
 
-**IvanaFin 2.0 is a new app.** Up to 1.2.2, IvanaFin was Jellyfin's own web client with IvanaFin's pages on top.
-From 2.0 it is written from scratch for TVs and talks to your Jellyfin server directly, so it starts and
-responds much faster. It has its own app id, so it installs **next to** IvanaFin 1.x: once 2.0 works for you,
-uninstall the old one from the TV. (The 1.x apps are still under [Releases](../../releases).)
+IvanaFin is written for TVs and talks to your Jellyfin server directly (no web page underneath), so it
+starts quickly and responds at once to the remote.
 
 There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)), and for Android
 TV / Fire TV as [IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Android).
@@ -132,7 +130,7 @@ To turn it on:
 
 ## Jellyfin web
 
-IvanaFin for Jellyfin in a **browser**, on your own server. It is built on Jellyfin's own web client, so it has the earlier IvanaFin design (as in IvanaFin 1.x), not the new TV app. It is added once, through the
+IvanaFin for Jellyfin in a **browser**, on your own server. It is built on Jellyfin's own web client, so it looks like the TV app but is a separate, older design. It is added once, through the
 [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin; your server then loads
 IvanaFin from this repository, so it stays up to date by itself. It changes Jellyfin web for **everyone** who
 uses your server in a browser, and brings the ElegantFin theme with IvanaFin's colours - if you already use a
