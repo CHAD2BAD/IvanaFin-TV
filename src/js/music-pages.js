@@ -170,6 +170,15 @@ function AlbumScreen(id, kind) {
   });
 }
 
+// "2 albums • 1 single": each kind counted on its own (as the discography rows split them), not every release as "albums"
+function muReleases(albums) {
+  const n = {};
+  albums.forEach((al) => { const t = Music.albumType(al) === 'compile' ? 'album' : Music.albumType(al); n[t] = (n[t] || 0) + 1; });
+  const parts = [['album', 'album', 'albums'], ['ep', 'EP', 'EPs'], ['single', 'single', 'singles'], ['mixtape', 'mixtape', 'mixtapes']]
+    .filter((w) => n[w[0]]).map((w) => n[w[0]] + ' ' + (n[w[0]] === 1 ? w[1] : w[2]));
+  return parts.length ? parts.join(' • ') : '0 albums';
+}
+
 // ---- artist page: Play / Shuffle / Radio, Popular (5, See more), the discography, About ----
 function ArtistScreen(id) {
   const s = muScreen('martist'), { el, pg, nav } = s, key = 'artist:' + id;
@@ -180,7 +189,7 @@ function ArtistScreen(id) {
     data = d;
     const a = d.item, h = muArtistHero(a), art = h.art;
     h.art = ''; // (painted on a canvas below)
-    h.meta = h.meta.replace('Artist', d.albums.length + (d.albums.length === 1 ? ' album' : ' albums') + (d.count ? ' • ' + muSongs(d.count) : ''));
+    h.meta = h.meta.replace('Artist', muReleases(d.albums) + (d.count ? ' • ' + muSongs(d.count) : ''));
     let html = muTop() + muHero(h, 'Artist') +
       '<div class="acts nr"><button class="fx bt pri" data-act="play">' + icon('play_arrow') + '<span>Play</span></button>' +
       '<button class="fx bt" data-act="shuffle">' + icon('shuffle') + '<span>Shuffle</span></button>' +
