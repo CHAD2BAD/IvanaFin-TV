@@ -16,6 +16,7 @@ const SEARCH_KINDS = [
 // music tags turn every song credit into a "person" ("A ft B", "A & B"): pictureless credit-list names go
 const SEARCH_CREDIT = /\b(feat|ft)\b\.?|[;&,()\[\]]|\swith\s|\sx\s/i;
 
+const SEARCH_FIRST = 10;
 function SearchScreen() {
   const el = document.createElement('div');
   el.className = 'screen search';
@@ -25,7 +26,7 @@ function SearchScreen() {
   const input = $('input', el), box = $('.box', el), filter = $('.filter', el), inner = $('.inner', el);
   const enabled = store('ivf2-search-kinds') || {};
   SEARCH_KINDS.forEach((k) => { if (enabled[k.type] === undefined) enabled[k.type] = true; });
-  let rows = [[box, filter]], last = [0], items = [], query = null, timer = 0, token = 0, closed = false;
+  let rows = [[box, filter]], last = [0], items = [], more = [], query = null, timer = 0, token = 0, closed = false;
 
   function img(it, wide) {
     const t = it.ImageTags || {};
@@ -44,7 +45,8 @@ function SearchScreen() {
   function card(it) {
     const wide = it.Type === 'Episode', pic = img(it, wide), i = items.push(it) - 1;
     return '<button class="card2' + (wide ? ' wide' : '') + (it.Type === 'Person' ? ' person' : '') + '" data-i="' + i + '">' +
-      '<div class="pic"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')"' : '') + '></div>' +
+      '<div class="pic"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')"' : '') + '>' +
+      (!pic && it.Type === 'Person' ? '<i>' + esc((it.Name || '?').charAt(0)) + '</i>' : '') + '</div>' + // (no photo: the first letter, as the film page's cast)
       '<div class="t">' + esc(it.Name) + '</div><div class="s">' + esc(sub(it)) + '</div></button>';
   }
 
@@ -71,20 +73,29 @@ function SearchScreen() {
     });
     items = [];
     const found = res.filter((r) => r.items.length);
-    draw(found.length ? found.map((r) => '<section class="row"><h3>' + esc(r.k.title) + '</h3><div class="strip">' + r.items.map(card).join('') + '</div></section>').join('')
+    // 10 cards a row to start with (7 fit on the screen), more as the selection nears the end of a row: all
+    // of them at once (up to 250) stalled the TV ~0.3-0.5 s as the results came (2026-12-11)
+    const pend = found.map((r) => r.items.slice(SEARCH_FIRST));
+    draw(found.length ? found.map((r) => '<section class="row"><h3>' + esc(r.k.title) + '</h3><div class="strip">' + r.items.slice(0, SEARCH_FIRST).map(card).join('') + '</div></section>').join('')
       : '<div class="msg">No results' + (kinds.length < SEARCH_KINDS.length ? ' - some kinds are turned off in the filter (the button beside the box)' : '') + '</div>');
+    more = [[]].concat(pend);
   }
   function draw(html) {
     inner.innerHTML = html;
     inner.style.transform = '';
     rows = [[box, filter]].concat($$('.strip', inner).map((s) => $$('.card2', s)));
     last = rows.map(() => 0);
+    more = [];
   }
 
   function select(r, i) {
-    const row = rows[r];
+    let row = rows[r];
     if (!row || !row.length) return false;
     i = Math.max(0, Math.min(i, row.length - 1));
+    if (more[r] && more[r].length && i >= row.length - 3) {
+      row[0].parentNode.insertAdjacentHTML('beforeend', more[r].splice(0, 12).map(card).join(''));
+      row = rows[r] = $$('.card2', row[0].parentNode);
+    }
     last[r] = i;
     const x = row[i];
     if (document.activeElement === input) input.blur(); // (closes the TV's keyboard)
@@ -122,7 +133,7 @@ function SearchScreen() {
     if (it.Type === 'Series') return UI.push(ShowScreen(it.Id));
     if (it.Type === 'Episode') return UI.push(ShowScreen(it.SeriesId, { seasonId: it.SeasonId, episodeId: it.Id }));
     if (it.Type === 'BoxSet') return UI.push(LibraryScreen({ id: it.Id, name: it.Name, type: 'boxset' }));
-    if (it.Type === 'Person') return UI.toast('People pages are not in this test build yet');
+    if (it.Type === 'Person') return UI.push(PersonScreen(it.Id, it.Name));
   }
 
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 400); });

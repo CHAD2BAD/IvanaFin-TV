@@ -84,9 +84,24 @@ function HomeScreen() {
       (t.pic ? '<div class="shade"></div>' : '') + '<div class="name">' + esc(t.name) + '</div></button>').join('');
     fitNames();
     markReady();
+    warmOnce();
     if (focusKey) Focus.set($('.tile[data-key="' + focusKey + '"]', grid));
     // first start: nothing to select until now - the first tile, as on later starts
     else if (wasEmpty && !el.classList.contains('off') && (!el.contains(document.activeElement) || document.activeElement === $('.pill', el))) Focus.set($('.tile', grid));
+  }
+  // once after start-up, while nobody moves: the TV's first-time costs (language data, canvas drawing
+  // programs - warmText, Film.warm) paid on Home instead of on the first page opened. The pictures wait for a
+  // tile picture (none yet on a first start: asked again a few times).
+  let warmAsked = false;
+  function warmOnce() {
+    if (warmAsked) return;
+    warmAsked = true;
+    UI.whenIdle(warmText, 1200);
+    const pics = (n) => UI.whenIdle(() => {
+      const t = tiles.find((x) => Film.fullBackdrop(x.pic));
+      if (t) Film.warm([Film.fullBackdrop(t.pic), t.pic]); else if (n < 5) pics(n + 1);
+    }, 1500);
+    pics(0);
   }
   // (speed measurements: when Home first shows with every tile picture loaded - window.__ivf2HomeReady, ms
   // since the app started)
@@ -121,47 +136,86 @@ function HomeScreen() {
   }
   function save() { store(SAVE_KEY, tiles.map((t) => ({ key: t.key, name: t.name, act: t.act, id: t.id, type: t.type, pic: t.pic }))); }
 
-  // the next pictures, downloaded and decoded now, shown after leaving Home
+  // the next pictures, downloaded and decoded now (away from the screen: createImageBitmap), shown after leaving
+  // Home. They are painted onto a canvas in the tile: Home stays drawn under the page opened from it (ui.js), and a
+  // new CSS picture there cost the TV a decode as that page opened; a canvas costs nothing to show again.
+  // (Pictures that can't be fetched as data - another site's - are swapped as CSS pictures instead.)
   function prepareNext() {
     tiles.forEach(async (t) => {
       if (t.act === 'discover' || next[t.key]) return;
       const u = t.act === 'games' ? gamesPic(t.pic) : await tilePicture(t).catch(() => null);
       if (!u || u === t.pic) return;
+      const bm = await fetch(u).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => createImageBitmap(b)).catch(() => null);
+      if (bm) { if (next[t.key] && next[t.key].bm) next[t.key].bm.close(); next[t.key] = { u, bm }; return; }
       const im = new Image();
-      im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { next[t.key] = u; }); };
+      im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { next[t.key] = { u }; }); };
       im.src = u; keep.push(im);
       if (keep.length > 30) keep.shift();
     });
   }
+  function paintTile(p, bm) {
+    const W = p.clientWidth, H = p.clientHeight;
+    if (!W || !H) return false;
+    try {
+      let c = $('canvas', p);
+      if (!c) { c = document.createElement('canvas'); p.appendChild(c); }
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      const s = Math.max(W / bm.width, H / bm.height), dw = bm.width * s, dh = bm.height * s;
+      c.getContext('2d').drawImage(bm, (W - dw) / 2, (H - dh) / 2, dw, dh); // (like background: center / cover)
+      p.style.backgroundImage = 'none';
+      return true;
+    } catch (e) { return false; }
+  }
+  let swapCancel = null;
+  // one tile at a time, each once the remote is still (all of them in one go stalled the TV ~0.2 s)
   function swapPictures() {
-    let any = false;
-    tiles.forEach((t) => {
-      if (!next[t.key]) return;
-      t.pic = next[t.key]; delete next[t.key]; any = true;
-      const p = $('.tile[data-key="' + t.key + '"] .pic', grid);
-      if (p) p.style.backgroundImage = 'url(\'' + t.pic + '\')';
-    });
-    if (any) save();
+    const t = tiles.find((x) => next[x.key]);
+    if (!t) return;
+    const n = next[t.key];
+    t.pic = n.u; delete next[t.key];
+    const p = $('.tile[data-key="' + t.key + '"] .pic', grid);
+    if (p && !(n.bm && paintTile(p, n.bm))) { const c = $('canvas', p); if (c) c.remove(); p.style.backgroundImage = 'url(\'' + t.pic + '\')'; }
+    if (n.bm) n.bm.close();
+    save();
+    if (tiles.some((x) => next[x.key])) swapCancel = UI.whenIdle(() => { swapCancel = null; swapPictures(); }, 400);
   }
 
   // a library selected for a moment: its first posters are fetched now, so it opens with pictures
   let warmTimer = 0;
+  let preCancel = null;
   function warm(t) {
     clearTimeout(warmTimer);
+    if (preCancel) { preCancel(); preCancel = null; }
     if (!t || !t.id) return;
-    warmTimer = setTimeout(() => (t.type === 'music' ? (Music.setLibrary(t.id), Music.prefetchHome()) : Library.prefetch(t)), 300);
+    if (t.type !== 'music') {
+      if (t.act === 'games') return;
+      // a library: its first posters fetched, then its page built ahead (LibPre) once the remote is still
+      const quiet = UI.ahead.quiet('lib');
+      warmTimer = setTimeout(() => {
+        Library.prefetch(t);
+        preCancel = UI.whenIdle(() => { if (UI.top() && UI.top().el === el && document.activeElement && document.activeElement.dataset.key === t.key) LibPre.build(t); }, quiet);
+      }, 300);
+      return;
+    }
+    // Music: its data fetched, then its Home built ahead (MuPre) once the remote is still (3 s still just after
+    // leaving Music: back on Home people move on, and building it stalls the TV ~0.1-0.2 s at a time)
+    const quiet = UI.ahead.quiet('music');
+    warmTimer = setTimeout(() => {
+      Music.setLibrary(t.id);
+      Music.getHome().then(() => { if (UI.top() && UI.top().el === el && document.activeElement && document.activeElement.dataset.key === t.key) preCancel = UI.whenIdle(() => { if (UI.top() && UI.top().el === el && document.activeElement && document.activeElement.dataset.key === t.key) MuPre.build(t); }, quiet); }, () => {});
+    }, 300);
   }
 
   function press(btn) {
     if (btn.dataset.act === 'search') return UI.push(SearchScreen());
     if (btn.dataset.act === 'settings') return UI.push(SettingsScreen());
     if (btn.dataset.act === 'sync') return SyncPlay.menu();
-    if (btn.dataset.act === 'discover') return UI.push(DiscoverScreen());
+    if (btn.dataset.act === 'discover') return UI.push(DscPre.take());
     const t = tiles.find((x) => x.key === btn.dataset.key);
     if (!t) return;
     if (t.act === 'games') return openGames();
-    if (t.type === 'music') return UI.push(MusicScreen(t));
-    UI.push(LibraryScreen(t));
+    if (t.type === 'music') return UI.push(MuPre.take(t));
+    UI.push(LibPre.take(t));
   }
   function openGames() {
     if (!Platform.launchMoonlight(() => UI.toast('Games needs the Moonlight app on this TV'))) UI.toast('Games open the Moonlight app on the TV');
@@ -169,7 +223,17 @@ function HomeScreen() {
 
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) press(b); });
   el.addEventListener('focusin', (e) => {
-    if (e.target.dataset && e.target.dataset.act === 'discover') { clearTimeout(warmTimer); warmTimer = setTimeout(() => Seerr.prefetch(), 250); return; }
+    if (e.target.dataset && e.target.dataset.act === 'discover') {
+      clearTimeout(warmTimer);
+      if (preCancel) { preCancel(); preCancel = null; }
+      // its rows fetched, then Discover built ahead (DscPre) once the remote is still (as Music - warm)
+      const quiet = UI.ahead.quiet('discover');
+      warmTimer = setTimeout(() => {
+        Seerr.prefetch();
+        preCancel = UI.whenIdle(() => { if (UI.top() && UI.top().el === el && document.activeElement && document.activeElement.dataset.act === 'discover') DscPre.build(); }, quiet);
+      }, 250);
+      return;
+    }
     const b = e.target.closest('.tile'); warm(b && tiles.find((x) => x.key === b.dataset.key)); });
 
   if (tiles.length) draw();
@@ -178,8 +242,11 @@ function HomeScreen() {
   return {
     el,
     first: () => $('.tile', grid) || $('.pill', el),
-    onHide() { swapPictures(); },
+    // the next tile pictures go in while Home is hidden - once the page opened over it has settled (painting them
+    // as it opened added to its opening stutter); a quick Back before then keeps the ones shown
+    onHide() { if (swapCancel) swapCancel(); swapCancel = UI.whenIdle(() => { swapCancel = null; swapPictures(); }, 1500); },
     onShow(back) {
+      if (swapCancel) { swapCancel(); swapCancel = null; }
       if (!back) return;
       prepareNext();
       if (HomeCfg.dirty) { HomeCfg.dirty = false; refresh().catch(() => {}); }

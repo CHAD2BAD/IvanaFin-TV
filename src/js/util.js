@@ -18,6 +18,38 @@ function store(key, val) {
   } catch (e) { return null; }
 }
 
+// A long row of cards built a few at a time: the first ones now, the rest kept on the row (strip._more) and
+// added 12 at a time as the selection nears its end - 40+ pictures at once stalled the TV ~0.15-0.3 s
+function stripGrow(x) {
+  const s = x && x.parentNode, m = s && s._more;
+  if (!m || !m.length || Array.prototype.indexOf.call(s.children, x) < s.children.length - 3) return false;
+  s.insertAdjacentHTML('beforeend', m.splice(0, 12).join(''));
+  return true;
+}
+
+// the same for rows just built whole: cards past the first `keep` taken out again at once (before the TV has
+// styled or drawn them - nearly free) and kept for stripGrow. Not Star Wars rows (their info card selects
+// its cards by name).
+function stripTrim(box, keep) {
+  $$('.strip', box).forEach((s) => {
+    const k = s.children;
+    if (k.length <= keep + 4 || s.querySelector('[data-sw]')) return;
+    const more = [];
+    while (k.length > keep) { more.unshift(k[k.length - 1].outerHTML); k[k.length - 1].remove(); }
+    s._more = more.concat(s._more || []);
+  });
+}
+
+// The TV loads its language data the first time a date is written out or words are sorted (~70 ms and ~100 ms
+// on the S90D - the first Discover title after a start stalled 0.34 s): done once while Home stands still.
+let textWarmed = false;
+function warmText() {
+  if (textWarmed) return;
+  textWarmed = true;
+  try { new Date(0).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { /* */ }
+  try { 'a'.localeCompare('b'); } catch (e) { /* */ }
+}
+
 // "2h 32m"
 function runtime(ticks) {
   if (!ticks) return '';

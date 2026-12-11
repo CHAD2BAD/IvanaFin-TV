@@ -17,6 +17,9 @@ function muLong(ticks) {
 function muShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 function muCover(id, w, tag) { return id ? Api.img(id, 'Primary', { fillWidth: w, fillHeight: w, tag }) : ''; }
 function muTint(id, tag) { return id ? Api.img(id, 'Primary', { maxWidth: 96, tag }) : ''; }
+// a cover as a picture the TV decodes away from the screen (a CSS background picture is decoded as the page is
+// drawn: Music Home's 8 shortcut covers added ~0.1 s to its opening stutter)
+function muImg(u) { return u ? '<img decoding="async" alt="" src="' + esc(u) + '">' : ''; }
 function muBg(u) { return u ? ' style="background-image:url(\'' + esc(u) + '\')"' : ''; }
 const MU_EQ = '<span class="eqb"><span class="eq"><i></i><i></i><i></i><i></i></span></span>';
 
@@ -98,6 +101,7 @@ const MuPal = (() => {
     const es = Math.round(Math.min(0.75, ed / (1 - Math.abs(2 * nl - 1))) * 100), l2 = Math.round(nl * 100);
     return { edge: 'hsl(' + eh + ',' + es + '%,' + l2 + '%)', acc, ink, wash: 'hsla(' + eh + ',' + es + '%,' + Math.min(l2 + 8, 36) + '%,.7)' };
   }
+  let pcx = null;
   function get(url) {
     if (!url) return Promise.resolve(DEFAULT);
     if (url === 'liked') return Promise.resolve(LIKED);
@@ -107,8 +111,10 @@ const MuPal = (() => {
       im.crossOrigin = 'anonymous';
       im.onload = () => {
         try {
-          const c = document.createElement('canvas'); c.width = c.height = 24;
-          const x = c.getContext('2d'); x.drawImage(im, 0, 0, 24, 24);
+          // one small canvas kept in memory for all of them (willReadFrequently: not on the graphics chip - a new
+          // canvas per cover cost ~0.02 s each to set up and read back, 8 of them as Music Home opened)
+          if (!pcx) { const c = document.createElement('canvas'); c.width = c.height = 24; pcx = c.getContext('2d', { willReadFrequently: true }); }
+          const x = pcx; x.clearRect(0, 0, 24, 24); x.drawImage(im, 0, 0, 24, 24);
           resolve(read(x.getImageData(0, 0, 24, 24).data));
         } catch (e) { resolve(DEFAULT); }
       };
@@ -116,12 +122,18 @@ const MuPal = (() => {
       im.src = url;
     }));
   }
-  // the page's colours (the latest asked wins)
+  // the page's colours (the latest asked wins). A page's first colours are there at once: faded in from grey
+  // (.mu's .7 s background transition) the TV redrew the whole page, its picture too, every frame of the fade
+  // (artist page: 0.24-0.37 s stalls, 2026-12-11). Later changes (Music Home's header) still fade.
   function apply(el, url) {
     const mine = el.__tint = url || '';
     return get(url).then((p) => {
       if (el.__tint !== mine) return p;
+      const first = !el.__painted;
+      el.__painted = true;
+      if (first) el.style.transition = 'none';
       el.style.setProperty('--mtc', p.edge); el.style.setProperty('--ma', p.acc); el.style.setProperty('--ma-ink', p.ink);
+      if (first) requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; }));
       return p;
     });
   }
@@ -290,7 +302,7 @@ function muTop() {
     '<button class="fx nv" data-nav="library">' + icon('library_music') + '<span>Your Library</span></button></nav><div class="mslot"></div></div>';
 }
 // rows: each .nr is a row of .fx (.g4: rows of 4; .col: each .fx its own row; .strip: slides sideways)
-function MuPage(el, pg) {
+function MuPage(el, pg, more) {
   let rows = [], last = [], ty = 0;
   function collect() {
     rows = [];
@@ -310,6 +322,7 @@ function MuPage(el, pg) {
     i = Math.max(0, Math.min(i, row.els.length - 1));
     last[r] = i;
     const x = row.els[i];
+    growGrid(row);
     Focus.set(x);
     // up and down: the page moves only as far as needed (to the very top for the first screen)
     const H = window.innerHeight, pr = pg.getBoundingClientRect(), b = row.box.getBoundingClientRect();
@@ -322,6 +335,16 @@ function MuPage(el, pg) {
     }
     if (t !== ty) { ty = t; pg.style.transform = t ? 'translateY(' + (-t) + 'px)' : ''; el.classList.toggle('down', t > 0); }
     const s = row.strip;
+    if (s && s.dataset.more && i >= row.els.length - 10) {
+      const m = MU_MORE[s.dataset.more];
+      if (m) {
+        $('.in', s).insertAdjacentHTML('beforeend', m.items.slice(m.n, m.n + MU_BATCH).map(m.card).join(''));
+        m.n += MU_BATCH;
+        row.els = $$('.fx', s);
+        if (more) more();
+      }
+      if (!m || m.n >= m.items.length) { delete MU_MORE[s.dataset.more]; s.removeAttribute('data-more'); }
+    }
     if (s) {
       const pad = s.firstElementChild.offsetLeft;
       let sx = +(s.dataset.x || 0);
@@ -334,20 +357,56 @@ function MuPage(el, pg) {
     paint();
     return true;
   }
-  // card pictures only when near the screen
-  function show(c) {
-    if (c.dataset.bg) { c.style.backgroundImage = 'url("' + c.dataset.bg + '")'; c.removeAttribute('data-bg'); }
-    const card = c.closest('[data-tint]');
-    if (card) { const u = card.dataset.tint; card.removeAttribute('data-tint'); MuPal.get(u).then((p) => card.style.setProperty('--sct', p.wash)); }
+  // a long grid (muGrid): 4 more rows once the selection is 2 rows from its end
+  function growGrid(row) {
+    const g = !row.strip && row.box.closest && row.box.closest('.gd[data-more]');
+    if (!g) return;
+    const gr = rows.filter((q) => q.box.closest && q.box.closest('.gd') === g);
+    if (gr.indexOf(row) < gr.length - 2) return;
+    const m = MU_MORE[g.dataset.more];
+    if (m) {
+      g.insertAdjacentHTML('beforeend', m.items.slice(m.n, m.n + MU_GRID_STEP).join(''));
+      m.n += MU_GRID_STEP;
+      const keep = last;
+      collect();
+      last = rows.map((q, j) => keep[j] || 0);
+      if (more) more();
+    }
+    if (!m || m.n >= m.items.length) { delete MU_MORE[g.dataset.more]; g.removeAttribute('data-more'); }
+  }
+  // card pictures only when near the screen; the ones that come into view together are put in together, once
+  // decoded, with their cards' colours: one by one, as each arrived, the TV redrew the page for each (Your
+  // Library: ~0.12 s frames for over a second, 2026-12-11). A picture slower than 0.6 s is put in as it comes.
+  function show(list) {
+    if (!list.length) return;
+    let done = false;
+    const waits = [], jobs = list.map((c) => {
+      const j = { c };
+      if (c.dataset.bg) {
+        j.bg = c.dataset.bg; c.removeAttribute('data-bg');
+        const im = new Image(); im.src = j.bg;
+        waits.push(im.decode ? im.decode().catch(() => {}) : new Promise((r) => { im.onload = im.onerror = r; }));
+      }
+      const card = c.closest('[data-tint]');
+      if (card) {
+        const u = card.dataset.tint; card.removeAttribute('data-tint'); j.card = card;
+        waits.push(MuPal.get(u).then((p) => { j.wash = p.wash; if (done && p.wash) card.style.setProperty('--sct', p.wash); }, () => {}));
+      }
+      return j;
+    });
+    Promise.race([Promise.all(waits), sleep(600)]).then(() => requestAnimationFrame(() => {
+      done = true;
+      jobs.forEach((j) => { if (j.bg) j.c.style.backgroundImage = 'url("' + j.bg + '")'; if (j.card && j.wash) j.card.style.setProperty('--sct', j.wash); });
+    }));
   }
   function paint() {
-    const H = window.innerHeight, W = window.innerWidth;
+    const H = window.innerHeight, W = window.innerWidth, todo = [];
     $$('.gd', pg).forEach((g) => {
       const g0 = g.offsetTop;
       for (const c of $$('.cd', g)) {
         if (g0 + c.offsetTop - ty > H * 1.6) break;
         const p = $('.p', c);
-        if (p && (p.dataset.bg || c.dataset.tint)) show(p);
+        if (p && (p.dataset.bg || c.dataset.tint)) todo.push(p);
       }
     });
     $$('.strip', pg).forEach((s) => {
@@ -356,9 +415,10 @@ function MuPage(el, pg) {
       const lim = +(s.dataset.x || 0) + W * 1.4;
       for (const c of $$('[data-bg]', s)) {
         if (c.closest('.fx').offsetLeft > lim) break;
-        show(c);
+        todo.push(c);
       }
     });
+    show(todo);
   }
   function key(k) {
     const a = document.activeElement, [r, i] = at(a);
@@ -394,8 +454,14 @@ function muScreen(cls) {
   const el = document.createElement('div');
   el.className = 'screen mu ' + cls;
   el.innerHTML = '<div class="pg"></div>';
-  const pg = $('.pg', el), nav = MuPage(el, pg);
-  let unsub = null;
+  const pg = $('.pg', el), nav = MuPage(el, pg, () => marks());
+  let unsub = null, preT = 0;
+  // an album / artist starts loading while its card stays selected (Music Home does its own)
+  el.addEventListener('focusin', (e) => {
+    const c = e.target.closest && e.target.closest('[data-k]');
+    clearTimeout(preT);
+    if (c && cls !== 'mhome') preT = setTimeout(() => muPrefetch(c.dataset.k), 300);
+  });
   function mini() {
     const m = $('.mini', pg);
     if (!m) return;
@@ -421,7 +487,7 @@ function muScreen(cls) {
   const s = {
     el, pg, nav,
     onShow() { if (!unsub) unsub = Audio2.on(changed); mini(); marks(); nav.collect(); },
-    onHide() { if (unsub) { unsub(); unsub = null; } },
+    onHide() { clearTimeout(preT); if (unsub) { unsub(); unsub = null; } },
     // keys every Music page knows; the page's own keys first (return true to stop here)
     keys(k) {
       if (k === 'playpause' || k === 'play' || k === 'pause') { Audio2.playPause(); return true; }
@@ -463,7 +529,26 @@ function muMixCard(m) {
   for (let i = 0; i < 4; i++) { const id = m.covers[i] || m.covers[i % Math.max(1, m.covers.length)]; cells += '<i' + (id ? ' data-bg="' + esc(muCover(id, 120)) + '"' : '') + '></i>'; }
   return '<button class="fx cd mx" data-k="mix:' + m.key + '"><span class="p">' + cells + '<span class="mt">' + esc(m.name) + '</span></span><span class="ls">' + esc(m.sub) + '</span></button>';
 }
-function muRow(title, html) { return html ? '<section class="row"><h2>' + esc(title) + '</h2><div class="strip nr"><div class="in">' + html + '</div></div></section>' : ''; }
+function muRow(title, html, more) { return html ? '<section class="row"><h2>' + esc(title) + '</h2><div class="strip nr"' + (more ? ' data-more="' + more + '"' : '') + '><div class="in">' + html + '</div></div></section>' : ''; }
+// a row of every album / artist: its first cards now, the rest a batch at a time as the selection nears its end
+// (MuPage.select) - all of them at once (~1,500 elements) stalled the TV ~0.2 s (round 13)
+const MU_MORE = {}, MU_BATCH = 24;
+let muMoreN = 0;
+// a grid of cards (Your Library, Browse): 5 rows of 7 to start with, 4 more rows at a time as the selection
+// nears the end (MuPage growGrid) - 116 albums at once stalled the TV ~0.4 s (2026-12-11)
+const MU_GRID_FIRST = 35, MU_GRID_STEP = 28;
+function muGrid(cards) {
+  if (cards.length <= MU_GRID_FIRST + 14) return '<div class="gd nr" data-cols="7">' + cards.join('') + '</div>';
+  const k = ++muMoreN;
+  MU_MORE[k] = { items: cards, n: MU_GRID_FIRST };
+  return '<div class="gd nr" data-cols="7" data-more="' + k + '">' + cards.slice(0, MU_GRID_FIRST).join('') + '</div>';
+}
+function muLongRow(title, items, card) {
+  if (items.length <= MU_BATCH * 1.5) return muRow(title, items.map(card).join(''));
+  const k = ++muMoreN;
+  MU_MORE[k] = { items, card, n: MU_BATCH };
+  return muRow(title, items.slice(0, MU_BATCH).map(card).join(''), k);
+}
 function muHero(h, label) {
   return '<div class="hart' + (h.sq ? ' sq' : '') + (h.liked ? ' liked' : '') + '"' + muBg(h.art) + '>' + (h.liked ? icon('favorite') : '') + '</div><div class="hero">' + (label ? '<div class="hk2">' + label + '</div>' : '') +
     '<h1 class="ht">' + esc(h.title) + '</h1><div class="hm">' + h.meta + '</div></div>';
@@ -482,11 +567,24 @@ function muArtistHero(a) {
   return { title: a.Name, meta: '<span class="av"' + muBg(muCover(a.Id, 48)) + '></span>Artist', art, tint };
 }
 
+// a page's data and first pictures fetched ahead (its card selected a moment): the first open of an artist
+// stalled ~0.2 s on them, a second open ~0.05 s (2026-12-11)
+function muPrefetch(k) {
+  const img = (u) => { if (u) { const im = new Image(); im.src = u; } };
+  if (k.startsWith('album:')) Music.album(k.slice(6)).then((d) => img(muAlbumHero(d.item).art), () => {});
+  else if (k.startsWith('artist:')) Music.artist(k.slice(7)).then((d) => {
+    const art = muArtistHero(d.item).art;
+    if (art) Film.bitmap(art);
+    d.albums.slice(0, 8).forEach((a) => img(muCover(a.Id, 240, a.ImageTags && a.ImageTags.Primary)));
+  }, () => {});
+}
+
 // ---- Music Home ----
-function MusicScreen(view) {
+function MusicScreen(view, ahead) {
   if (view && view.id) Music.setLibrary(view.id);
   const s = muScreen('mhome'), { el, pg, nav } = s;
-  let data = null, heroKey = null, heroTimer = 0, pre = 0;
+  if (ahead) el.classList.add('pre', 'hid'); // (built ahead, hidden - see MuPre)
+  let data = null, heroKey = null, heroTimer = 0, pre = 0, rest = '', restTimer = 0, restCancel = null;
   const heroes = {};
   pg.innerHTML = muTop() + '<div class="loading">' + icon('music_note') + '</div>';
   nav.collect();
@@ -497,13 +595,18 @@ function MusicScreen(view) {
     const first = h.picks[0] ? heroes['album:' + h.picks[0].Id] : { title: 'Music', meta: '', art: '' };
     heroKey = h.picks[0] ? 'album:' + h.picks[0].Id : null;
     pg.innerHTML = muTop() + muHero(first) +
-      '<div class="sg nr" data-cols="4">' + h.picks.map((a) => '<button class="fx sc" data-k="album:' + a.Id + '" data-album="' + a.Id + '"><span class="c"' + muBg(muCover(a.Id, 120, a.ImageTags && a.ImageTags.Primary)) + '></span>' +
+      '<div class="sg nr" data-cols="4">' + h.picks.map((a) => '<button class="fx sc" data-k="album:' + a.Id + '" data-album="' + a.Id + '"><span class="c">' + muImg(muCover(a.Id, 120, a.ImageTags && a.ImageTags.Primary)) + '</span>' +
         '<span class="n">' + esc(a.Name) + '</span>' + MU_EQ + '</button>').join('') + '</div>' +
-      muRow('Made for you', h.mixes.map(muMixCard).join('')) +
-      muRow('Jump back in', h.jump.map(muAlbumCard).join('')) +
+      muRow('Made for you', h.mixes.map(muMixCard).join(''));
+    // the rows further down (~1,500 elements with every album and artist) come a moment later: built with the
+    // rest they made opening Music stutter ~0.2 s on the TV (round 13). Down before then adds them at once.
+    clearTimeout(restTimer);
+    rest = muRow('Jump back in', h.jump.map(muAlbumCard).join('')) +
       muRow('Recently added', h.added.map(muAlbumCard).join('')) +
-      muRow('Albums', h.all.map(muAlbumCard).join('')) +
-      muRow('Artists', h.artists.map(muArtistCard).join(''));
+      muLongRow('Albums', h.all, muAlbumCard) +
+      muLongRow('Artists', h.artists, muArtistCard);
+    // (built ahead: the rest goes in too, while Home is still - then opening adds nothing)
+    if (el.classList.contains('pre')) restCancel = UI.whenIdle(addRest, 400); else restTimer = setTimeout(addRest, 700);
     MuPal.apply(el, first.tint);
     // each shortcut card washed with its own cover's colour
     $$('.sc', pg).forEach((c) => {
@@ -515,8 +618,21 @@ function MusicScreen(view) {
     nav.collect();
     nav.paint();
     const sc = $('.sc', pg), a = document.activeElement;
-    if (!el.contains(a) || (a.dataset && a.dataset.nav === 'home')) nav.selectEl(sc || $('.nv', pg));
+    if (!el.classList.contains('pre') && (!el.contains(a) || (a.dataset && a.dataset.nav === 'home'))) nav.selectEl(sc || $('.nv', pg));
     window.__ivf2MusicReady = performance.now();
+  }
+  function addRest() {
+    clearTimeout(restTimer); if (restCancel) { restCancel(); restCancel = null; }
+    if (!rest) return;
+    if (!el.isConnected) return; // (built ahead, then thrown away)
+    if (el.classList.contains('off')) { restTimer = setTimeout(addRest, 700); return; } // (hidden: nothing can be measured - later)
+    pg.insertAdjacentHTML('beforeend', rest);
+    rest = '';
+    // built ahead: last, its pictures painted (drawn under Home) - each step once the remote is still again
+    if (el.classList.contains('hid')) restCancel = UI.whenIdle(() => { restCancel = null; el.classList.remove('hid'); }, 400);
+    s.marks();
+    nav.collect();
+    nav.paint();
   }
   function heroFor(k) {
     if (heroes[k]) return heroes[k];
@@ -558,8 +674,18 @@ function MusicScreen(view) {
     musicHome: true,
     first: () => $('.sc', pg) || $('.nv', pg),
     toTop() { nav.reset(); const sc = $('.sc', pg); if (sc) nav.selectEl(sc); },
-    onKey(k) { return s.keys(k); },
-    onClose() { clearTimeout(heroTimer); clearTimeout(pre); Audio2.stop(); s.onHide(); }
+    onKey(k) { if (rest && k === 'down') addRest(); return s.keys(k); },
+    onClose() { clearTimeout(heroTimer); clearTimeout(pre); clearTimeout(restTimer); if (restCancel) restCancel(); Audio2.stop(); s.onHide(); UI.ahead.closed('music'); },
+    discard() { clearTimeout(heroTimer); clearTimeout(pre); clearTimeout(restTimer); if (restCancel) restCancel(); el.remove(); }
   });
 }
+// Music Home built ahead while its tile on Home stays selected (UI.ahead) - the user too in the key: switching
+// user must never open the one before's Music
+const MuPre = (() => {
+  const keyOf = (view) => 'music:' + Api.auth.userId + ':' + view.id;
+  return {
+    build: (view) => UI.ahead.build(keyOf(view), () => MusicScreen(view, true), 5 * 60000),
+    take: (view) => UI.ahead.take(keyOf(view), () => MusicScreen(view))
+  };
+})();
 

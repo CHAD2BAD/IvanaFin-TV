@@ -12,3 +12,7 @@ The first release of IvanaFin for Samsung and LG TVs.
 - SyncPlay (watch together) and control from Jellyfin on your phone.
 - Settings in the app: library tiles, Games tile, audio and subtitle languages, subtitle size / look /
   position, skip times, video quality.
+
+Updated 11 December 2026 (still 1.0): pages open faster and move more smoothly on the TV - show, film and
+Discover title pages, Search results, Music library / album / artist pages, Star Wars cards, and the first
+page opened after the app starts.

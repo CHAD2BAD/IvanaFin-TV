@@ -124,17 +124,35 @@ const Sw = (() => {
     document.body.appendChild(el);
     const box = el.firstChild, from = document.activeElement;
     let i = at;
+    let plH = 0;
     function show(n) {
       if (n < 0 || n >= entries.length) return;
       i = n;
-      const e = entries[n], K = KINDS[e.kind], many = entries.length > 1;
+      box.innerHTML = html(entries[n]);
+      if (plH) $('.pl', box).style.minHeight = plH + 'px';
+      Focus.set($('.pl', box));
+    }
+    // every entry of the list as tall as the tallest, so the card keeps its size going ◀ ▶ (measured once, hidden)
+    function measure() {
+      if (entries.length < 2 || !el.isConnected) return;
+      const m = document.createElement('div');
+      m.className = 'swc-box';
+      m.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;max-height:none';
+      m.innerHTML = entries.map(html).join('');
+      el.appendChild(m);
+      plH = Math.min(window.innerHeight * 0.92, Math.max.apply(null, $$('.pl', m).map((p) => p.offsetHeight)));
+      m.remove();
+      const p = $('.pl', box);
+      if (p) p.style.minHeight = plH + 'px';
+    }
+    function html(e) {
+      const K = KINDS[e.kind], many = entries.length > 1;
       const seen = (e.seenIn || []).map(resolve).filter((s) => !s.id || hex(s.id) !== hex(currentId));
-      box.innerHTML = '<div class="pl ' + e.kind + '" tabindex="-1"><div class="pl-img"' + bg(e.image) + '></div><div class="pl-txt">' +
+      return '<div class="pl ' + e.kind + '" tabindex="-1"><div class="pl-img"' + bg(e.image) + '></div><div class="pl-txt">' +
         '<div class="pl-name">' + esc(e.name) + '</div><dl class="pl-facts">' + K.facts.map((f) => e[f[1]] ? '<dt>' + f[0] + '</dt><dd>' + esc(e[f[1]]) + '</dd>' : '').join('') + '</dl>' +
         '<div class="pl-bio">' + esc(e.bio || '') + '</div>' +
         (seen.length ? '<div class="pl-seen">Also in: ' + seen.map((s) => s.id ? '<button class="pl-link" data-go="' + esc(s.id) + '"' + (s.series ? ' data-series="1"' : '') + '>' + esc(s.name) + '</button>' : '<span>' + esc(s.name) + '</span>').join('') + '</div>' : '') +
         '<div class="pl-foot"><span>' + (many ? '◀ ▶ more ' + K.more : '') + (seen.some((s) => s.id) ? (many ? ' · ' : '') + '▼ also in' : '') + '</span><span>Picture: Wookieepedia</span></div></div></div>';
-      Focus.set($('.pl', box));
     }
     function close(go) {
       closeKeys();
@@ -157,8 +175,9 @@ const Sw = (() => {
       else if (k === 'down' && links.length) Focus.set(links[0]);
     });
     show(i);
+    measure();
     // "Also in" needs the server's list: draw again once it is there
-    if (!(idx && idx.list)) index().then(() => { if (el.parentNode) show(i); });
+    if (!(idx && idx.list)) index().then(() => { if (el.parentNode) { show(i); measure(); } });
   }
 
   // ---- the opening crawl: starfield, the blue intro, then the yellow text receding into space ----

@@ -30,6 +30,16 @@ const Show = (() => {
         d.nextUp = reg[last + 1] || null;
         if (!d.nextUp) { const sid = startSeason(d); d.nextUp = d.episodes.find((e) => e.SeasonId === sid) || null; }
       }
+      // an episode left part-way, more recently than any was finished: that one, from where it stopped (the
+      // server's next up only follows finished episodes - round 13 tester: Play started S1:E1 after E5 was stopped)
+      const when = (e) => Date.parse((e.UserData || {}).LastPlayedDate || '') || 0;
+      let part = null, done = 0;
+      d.episodes.forEach((e) => {
+        const u = e.UserData || {};
+        if (u.Played) done = Math.max(done, when(e));
+        else if (u.PlaybackPositionTicks > 0 && (!part || when(e) > when(part))) part = e;
+      });
+      if (part && when(part) >= done && when(part) > 0) d.nextUp = part;
       const bu = Film.bdUrl(series);
       const lu = Film.logoUrl(series); if (lu) { const im = new Image(); im.src = lu; keep.push(im); while (keep.length > 6) keep.shift(); }
       // the first episode pictures of the season that will open
@@ -77,7 +87,7 @@ function ShowScreen(id, opts) {
   const bd = $('.bd', el), inner = $('.inner', el);
   const COLS = 4;
   let d = null, seasonId = null, closed = false, closesSeen = Player.closes(), y = 0;
-  let lastEp = 0, lastStrip = 0, lastKind = 'next', swFor = null;
+  let lastEp = 0, lastStrip = 0, lastKind = 'next', swFor = null, rest = null, restTimer = 0;
 
   const seasonName = (s) => s.Name || (s.IndexNumber === 0 ? 'Specials' : 'Season ' + s.IndexNumber);
   const resumeTicks = (ep) => { const u = ep.UserData || {}; return u.Played ? 0 : (u.PlaybackPositionTicks || 0); };
@@ -104,16 +114,20 @@ function ShowScreen(id, opts) {
   }
   const seasonEps = () => d.episodes.filter((e) => e.SeasonId === seasonId);
 
-  function render() {
+  // later: only the part on screen as the page opens (head + the first row of episodes); the other episodes,
+  // Star Wars rows and Cast & Crew come 0.7 s later, or at once on Down - built in the same go they cost the TV
+  // ~0.2 s more stutter as the page opened (2026-12-11; the film page does the same)
+  function render(later) {
     const s = d.series, lu = Film.logoUrl(s);
+    clearTimeout(restTimer); rest = null;
     inner.innerHTML = '<div class="head">' +
       (lu ? '<img class="logo" alt="" src="' + esc(lu) + '"><h1 class="title" style="display:none">' + esc(s.Name) + '</h1>' : '<h1 class="title">' + esc(s.Name) + '</h1>') +
       '<div class="quick"></div>' +
       ((d.seasons.length > 1 || d.nextUp) ? '<div class="pills">' +
         (d.seasons.length > 1 ? '<button class="pill2 season"><span class="sl"></span>' + icon('arrow_drop_down') + '</button>' : '') +
-        (d.nextUp ? '<button class="pill2 next">' + icon('play_arrow') + '<span>Play Next Episode</span></button>' : '') + '</div>' : '') +
-      '</div><p class="sov"></p><div class="eps"></div><div class="swrows"></div>' +
-      ((s.People || []).length ? '<section class="row"><h3>Cast &amp; Crew</h3><div class="strip">' + castOf(s.People, 40).map((p, i) =>
+        (d.nextUp ? '<button class="pill2 next">' + icon('play_arrow') + '<span>' + (resumeTicks(d.nextUp) ? 'Resume Episode' : 'Play Next Episode') + '</span></button>' : '') + '</div>' : '') +
+      '</div><p class="sov"></p><div class="eps"></div><div class="swrows"></div><div class="cast"></div>';
+    const cast = ((s.People || []).length ? '<section class="row"><h3>Cast &amp; Crew</h3><div class="strip">' + castOf(s.People, 40).map((p, i) =>
         '<button class="item person" data-person="' + esc(p.Id) + '" data-pname="' + esc(p.Name) + '"><div class="face"' +
         (p.PrimaryImageTag ? ' style="background-image:url(\'' + esc(Api.img(p.Id, 'Primary', { fillWidth: 240, fillHeight: 240, quality: 90, tag: p.PrimaryImageTag })) + '\')"' : '') +
         '>' + (p.PrimaryImageTag ? '' : '<i>' + esc((p.Name || '?').charAt(0)) + '</i>') + '</div>' +
@@ -121,13 +135,37 @@ function ShowScreen(id, opts) {
     const logo = $('.logo', inner);
     if (logo) logo.onerror = () => { logo.remove(); $('.title', inner).style.display = ''; };
     swFor = null;
-    drawSeason();
+    if (!later) { $('.cast', inner).innerHTML = cast; stripTrim($('.cast', inner), 10); drawSeason(); return; }
+    rest = { cast };
+    drawSeason(COLS);
+    restTimer = setTimeout(addRest, 700);
   }
-  function drawSeason() {
+  function addRest() {
+    clearTimeout(restTimer);
+    const r = rest;
+    if (!r || closed) return;
+    rest = null;
+    const box = $('.eps', inner), have = box.children.length;
+    box.insertAdjacentHTML('beforeend', seasonEps().slice(have).map((ep, i) => epHtml(ep, have + i)).join(''));
+    drawSw();
+    $('.cast', inner).innerHTML = r.cast;
+    stripTrim($('.cast', inner), 10);
+  }
+  // only: just the first episodes (render's first part - Star Wars rows wait for addRest too)
+  function drawSeason(only) {
     const season = d.seasons.find((x) => x.Id === seasonId) || {};
     // Star Wars: this season's year first on the info line, its planets / characters / ships, story order
     const sw = Sw.season(seasonId, d.series), q = quickLine(d.series);
     $('.quick', inner).innerHTML = (sw && sw.year ? esc(sw.year) + (q ? '<span class="dot">●</span>' : '') : '') + q;
+    const sl = $('.sl', inner); if (sl) sl.textContent = seasonName(season);
+    const sov = $('.sov', inner);
+    sov.textContent = season.Overview || '';
+    sov.style.display = season.Overview ? '' : 'none';
+    $('.eps', inner).innerHTML = (only ? seasonEps().slice(0, only) : seasonEps()).map(epHtml).join('');
+    if (!only) drawSw();
+  }
+  function drawSw() {
+    const sw = Sw.season(seasonId, d.series);
     if (swFor !== seasonId) {
       swFor = seasonId;
       $('.swrows', inner).innerHTML = sw ? Sw.rowsHtml(sw) + '<div class="swstory"></div>' : '';
@@ -137,11 +175,6 @@ function ShowScreen(id, opts) {
         box.innerHTML = Sw.storyHtml(Sw.seasonNeighbours(d.series.Id, sw.k, list));
       });
     }
-    const sl = $('.sl', inner); if (sl) sl.textContent = seasonName(season);
-    const sov = $('.sov', inner);
-    sov.textContent = season.Overview || '';
-    sov.style.display = season.Overview ? '' : 'none';
-    $('.eps', inner).innerHTML = seasonEps().map(epHtml).join('');
   }
 
   // -- selection + page movement ----------------------------------------------------------------------
@@ -156,6 +189,7 @@ function ShowScreen(id, opts) {
   }
   function select(x) {
     if (!x) return false;
+    if (x.closest('.strip')) stripGrow(x);
     Focus.set(x);
     const H = el.clientHeight, m = H * 0.06;
     if (x.classList.contains('pill2')) { lastKind = x.classList.contains('season') ? 'season' : 'next'; moveTo(0); return true; }
@@ -225,7 +259,7 @@ function ShowScreen(id, opts) {
     if (b.classList.contains('season')) {
       const list = d.seasons.filter((s) => s.IndexNumber !== 0).concat(d.seasons.filter((s) => s.IndexNumber === 0)); // Specials last
       const v = await UI.choose(d.series.Name, list.map((s) => ({ label: seasonName(s), value: s.Id, on: s.Id === seasonId })));
-      if (v !== undefined && v !== seasonId) { seasonId = v; Show.pick(d.series.Id, v); lastEp = 0; drawSeason(); }
+      if (v !== undefined && v !== seasonId) { addRest(); seasonId = v; Show.pick(d.series.Id, v); lastEp = 0; drawSeason(); }
       return;
     }
     if (b.classList.contains('ep')) return playEp(seasonEps()[+b.dataset.i]);
@@ -250,17 +284,8 @@ function ShowScreen(id, opts) {
     const url = Film.bdUrl(d.series);
     if (!url) return;
     const e = Film.bitmap(url);
-    const draw = (bm) => {
-      if (!bm || !bm.width) return false;
-      try {
-        const W = window.innerWidth, H = window.innerHeight, c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const s = Math.max(W / bm.width, H / bm.height), dw = bm.width * s, dh = bm.height * s;
-        c.getContext('2d').drawImage(bm, (W - dw) / 2, 0, dw, dh);
-        bd.insertBefore(c, bd.firstChild);
-        return true;
-      } catch (err) { return false; }
-    };
+    // (app.css .show .bd::after: the same darkening, for the picture shown without a canvas)
+    const draw = (bm) => Film.paint(bd, bm, Film.SHADES.show);
     if (e.bm && draw(e.bm)) { bd.style.transition = 'none'; bd.classList.add('on'); return; }
     e.p.then((bm) => {
       if (closed) return;
@@ -274,7 +299,7 @@ function ShowScreen(id, opts) {
     d = data; seasonId = Show.startSeason(d);
     if (opts.seasonId && d.seasons.some((s) => s.Id === opts.seasonId)) seasonId = opts.seasonId;
     if (opts.episodeId) { const i = seasonEps().findIndex((e) => e.Id === opts.episodeId); if (i >= 0) { lastKind = 'ep'; lastEp = i; } }
-    render(); showBackdrop();
+    render(!(lastKind === 'ep' && lastEp >= COLS)); showBackdrop();
     if (!el.contains(document.activeElement) || document.activeElement === el) select(home());
     UI.reveal(el);
   }).catch((e) => { UI.reveal(el); UI.toast('Could not load this show'); console.warn(e); });
@@ -285,6 +310,7 @@ function ShowScreen(id, opts) {
     first: () => (d && home()) || el,
     onKey(k) {
       if (!d) return false;
+      if (rest && k === 'down') addRest(); // (Down before the rest came)
       if (k === 'left' || k === 'right' || k === 'up' || k === 'down') return key(k);
       if (k === 'play' || k === 'playpause') {
         const a = document.activeElement;
@@ -299,7 +325,7 @@ function ShowScreen(id, opts) {
       // (an episode that ended goes straight on to the next one: the player is back on top at once)
       setTimeout(() => { if (!closed && UI.top() && UI.top().el === el) refresh(); }, 0);
     },
-    onClose() { closed = true; }
+    onClose() { closed = true; clearTimeout(restTimer); }
   };
   function refresh() {
     closesSeen = Player.closes();

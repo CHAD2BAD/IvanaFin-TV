@@ -38,7 +38,9 @@ function setList(el, list) {
   return function place(row) {
     if (!row) return;
     Focus.set(row);
-    const H = el.clientHeight, m = H * 0.12, top = row.offsetTop, bottom = top + row.offsetHeight;
+    const H = el.clientHeight, m = H * 0.12, top = row.offsetTop, rows = list.querySelectorAll('.srow');
+    // (the last row: the whole list, so the text under it - About - comes into view too)
+    const bottom = row === rows[rows.length - 1] ? list.scrollHeight : top + row.offsetHeight;
     if (bottom - y > H - m) y = bottom - H + m;
     if (top - y < m) y = Math.max(0, top - m);
     list.style.transform = y ? 'translateY(' + (-y) + 'px)' : '';
@@ -71,8 +73,11 @@ function SettingsScreen() {
   const LOCAL = { quality: ['Video quality', SET_QUALITY, 'maxBitrate', 0], intro: ['Intros', SET_SEGMENT, 'introAction', 'AskToSkip'], outro: ['Credits', SET_SEGMENT, 'outroAction', 'AskToSkip'],
     subsize: ['Subtitle size', SET_SUB_SIZE, 'subSize', 1], sublook: ['Subtitle look', SET_SUB_LOOK, 'subLook', 'shadow'], subpos: ['Subtitle position', SET_SUB_POS, 'subPos', 'bottom'] };
   const langName = (code) => !code ? 'Any' : ((langs.find((l) => l.code === code) || {}).name || code);
+  // (the row last selected: Back from a page opened here finds nothing selected yet when the list is redrawn)
+  let lastAct = null;
+  el.addEventListener('focusin', (e) => { if (e.target.dataset && e.target.dataset.act) lastAct = e.target.dataset.act; });
   function draw() {
-    const at = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act;
+    const a = document.activeElement, at = (el.contains(a) && a.dataset && a.dataset.act) || lastAct;
     const others = Api.accounts().filter((a) => a.userId !== Api.auth.userId).length;
     const me = Api.accounts().find((a) => a.userId === Api.auth.userId) || {};
     body.innerHTML = '<h3>Account</h3>' +

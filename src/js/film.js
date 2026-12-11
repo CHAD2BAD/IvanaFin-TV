@@ -52,7 +52,68 @@ const Film = (() => {
     if (e.bm) return v;
     return Promise.race([e.p, new Promise((r) => setTimeout(r, 1500))]).then(() => v);
   }
-  return { prefetch: load, load, forget, bdUrl, logoUrl, bitmap, withBackdrop };
+  // the backdrop drawn on a canvas, with the page's darkening painted into it ([[0 = top .. 1 = bottom, black's
+  // opacity], ...]): as a CSS gradient over the picture the TV took ~110 ms to draw it each time a page opened (round 13)
+  function paint(bd, bm, shade) {
+    if (!bm || !bm.width) return false;
+    try {
+      const W = window.innerWidth, H = window.innerHeight, c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = W; c.height = H;
+      const s = Math.max(W / bm.width, H / bm.height), dw = bm.width * s, dh = bm.height * s;
+      x.drawImage(bm, (W - dw) / 2, 0, dw, dh); // centre top, like background cover
+      const g = x.createLinearGradient(0, 0, 0, H);
+      shade.forEach((st) => g.addColorStop(st[0], 'rgba(0,0,0,' + st[1] + ')'));
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      bd.insertBefore(c, bd.firstChild);
+      bd.classList.add('cv');
+      return true;
+    } catch (err) { return false; }
+  }
+  // The first picture painted on a canvas after the app starts cost the TV ~0.15 s more (it sets up its drawing
+  // programs then: the first film / show / Discover page stalled ~0.17-0.29 s, later ones ~0.1). Done once while
+  // Home stands still after start-up: the same steps (scaled picture, darkening, fade mask) on a canvas under
+  // every screen (#app's own layer, covered by the black page), taken away again two frames later.
+  // the darkening of film / show pages (each set of stops its own drawing program on the TV - see warm)
+  const SHADES = { film: [[0.2, 0], [0.4, 0.18], [0.7, 0.72], [1, 0.94]], show: [[0, 0.1], [0.25, 0.3], [0.45, 0.72], [1, 0.9]] };
+  // The first time the TV paints a picture with a given set of fades onto a canvas it first builds a drawing
+  // program for it (~40-70 ms - the first film / show / Discover page after a start stalled ~0.17-0.29 s, later
+  // ones ~0.1; a film's and a show's darkening are different programs, and so are a picture drawn 1:1 and one
+  // stretched). warm() does each of them once after start-up, with the real steps on real pictures: one canvas
+  // at a time, under every screen (#app's own layer, covered by the black page), each only while the remote is
+  // still, gone again two frames later.
+  let warmed = false;
+  function warm(urls) {
+    urls = (urls || []).filter(Boolean);
+    if (warmed || !urls.length) return;
+    warmed = true;
+    const app = document.getElementById('app');
+    Promise.all(urls.map((u) => fetch(u).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => createImageBitmap(b)).catch(() => null))).then((bms) => {
+      bms = bms.filter(Boolean);
+      const steps = [];
+      bms.forEach((bm) => {
+        Object.keys(SHADES).forEach((k) => steps.push((b) => paint(b, bm, SHADES[k])));
+        if (typeof DSC_FADES !== 'undefined') Object.keys(DSC_FADES).forEach((k) => steps.push((b) => dscCanvas(b, bm, ...DSC_FADES[k])));
+      });
+      const next = () => {
+        const step = steps.shift();
+        if (!step) { bms.forEach((bm) => bm.close()); window.__ivfWarmed = Math.round(performance.now()); return; }
+        UI.whenIdle(() => {
+          const b = document.createElement('div');
+          b.style.cssText = 'position:absolute;inset:0;z-index:-1;pointer-events:none';
+          app.appendChild(b);
+          step(b);
+          requestAnimationFrame(() => requestAnimationFrame(() => { b.remove(); next(); }));
+        }, 300);
+      };
+      next();
+    });
+  }
+  // a Home tile's picture (a backdrop, 800 wide) -> the same backdrop as film / show pages ask for it (bdUrl)
+  function fullBackdrop(pic) {
+    const m = /\/Items\/([^/]+)\/Images\/Backdrop\?.*\btag=([^&]+)/.exec(pic || '');
+    return m ? Api.img(m[1], 'Backdrop', { index: 0, maxWidth: 1920, tag: decodeURIComponent(m[2]) }) : '';
+  }
+  return { prefetch: load, load, forget, bdUrl, logoUrl, bitmap, withBackdrop, paint, warm, fullBackdrop, SHADES };
 })();
 
 function FilmScreen(id) {
@@ -112,7 +173,8 @@ function FilmScreen(id) {
     UI.info('Media Information', h);
   }
 
-  function render() {
+  let rest = null, restTimer = 0;
+  function render(later) {
     const it = data.item, res = resumeTicks(it);
     const lu = Film.logoUrl(it);
     let h = '<div class="head">' +
@@ -126,6 +188,8 @@ function FilmScreen(id) {
       '</div>' +
       (it.Taglines && it.Taglines[0] ? '<div class="tag">' + esc(it.Taglines[0]) + '</div>' : '') +
       (it.Overview ? '<div class="ov">' + esc(it.Overview) + '</div>' : '') + '</div>';
+    const head = h;
+    h = '';
     const sw = Sw.film(it);
     h += Sw.rowsHtml(sw);
     const people = castOf(it.People, 40);
@@ -152,14 +216,28 @@ function FilmScreen(id) {
         (s.ImageTags && s.ImageTags.Primary ? ' style="background-image:url(\'' + esc(Api.img(s.Id, 'Primary', { maxHeight: 380, tag: s.ImageTags.Primary })) + '\')"' : '') +
         '></div><div class="nm">' + esc(s.Name) + '</div><div class="yr">' + esc(s.ProductionYear || '') + '</div></button>').join('') + '</div></section>';
     }
-    inner.innerHTML = h;
+    // the rows below the picture (cast, Star Wars rows, scenes... often 100+ pictures) come a moment after the
+    // picture part: built in the same go they cost the TV ~0.25 s of stutter as the page opened (round 13)
+    clearTimeout(restTimer);
+    inner.innerHTML = head;
+    rest = { h, sw, it };
     const logo = $('.logo', inner);
     if (logo) logo.onerror = () => { logo.remove(); $('.title', inner).style.display = ''; };
     collect();
-    if (sw) Sw.timeline().then((list) => {
+    if (later) restTimer = setTimeout(addRest, 700); else addRest();
+  }
+  function addRest() {
+    clearTimeout(restTimer);
+    const r = rest;
+    if (!r || closed) return;
+    rest = null;
+    inner.insertAdjacentHTML('beforeend', r.h);
+    stripTrim(inner, 10);
+    collect();
+    if (r.sw) Sw.timeline().then((list) => {
       const box = $('.swstory', inner);
       if (closed || !box) return;
-      box.innerHTML = Sw.storyHtml(Sw.filmNeighbours(it.Id, list));
+      box.innerHTML = Sw.storyHtml(Sw.filmNeighbours(r.it.Id, list));
       collect();
     });
   }
@@ -172,17 +250,8 @@ function FilmScreen(id) {
     const url = Film.bdUrl(data.item);
     if (!url) return;
     const e = Film.bitmap(url);
-    const draw = (bm) => {
-      if (!bm || !bm.width) return false;
-      try {
-        const W = window.innerWidth, H = window.innerHeight, c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const s = Math.max(W / bm.width, H / bm.height), dw = bm.width * s, dh = bm.height * s;
-        c.getContext('2d').drawImage(bm, (W - dw) / 2, 0, dw, dh); // centre top, like background cover
-        bd.insertBefore(c, bd.firstChild);
-        return true;
-      } catch (err) { return false; }
-    };
+    // (app.css .film .bd::after: the same darkening, for the picture shown without a canvas)
+    const draw = (bm) => Film.paint(bd, bm, Film.SHADES.film);
     const css = () => { $('.img', bd).style.backgroundImage = 'url(\'' + url + '\')'; };
     if (e.bm && draw(e.bm)) { bd.style.transition = 'none'; bd.classList.add('on'); return; }
     e.p.then((bm) => {
@@ -198,6 +267,7 @@ function FilmScreen(id) {
     if (!row || !row.length) return false;
     i = Math.max(0, Math.min(i, row.length - 1));
     last[r] = i;
+    if (r > 0 && stripGrow(row[i])) collect();
     Focus.set(row[i]);
     el.classList.toggle('down', r > 0);
     const sec = r > 0 ? row[i].closest('.row') : null;
@@ -259,7 +329,7 @@ function FilmScreen(id) {
   Film.load(id).then((d) => {
     if (closed) return;
     data = d;
-    render();
+    render(true);
     showBackdrop();
     if (!el.contains(document.activeElement) || document.activeElement === el) select(0, 0);
     UI.reveal(el);
@@ -270,6 +340,7 @@ function FilmScreen(id) {
     fade: 'wait', // (fades in once drawn with its backdrop - UI.reveal)
     first: () => rows[0] && rows[0][0] ? rows[0][0] : el,
     onKey(k) {
+      if (rest && k === 'down') addRest(); // (Down before the rows came)
       const a = document.activeElement, r = rowOf(a);
       if (r < 0) return false;
       const i = rows[r].indexOf(a);
@@ -288,11 +359,12 @@ function FilmScreen(id) {
       Film.forget(id);
       Player.saved().then(() => Film.load(id)).then((d) => {
         if (closed) return;
-        const onPlay = document.activeElement && document.activeElement.closest('.btns');
+        const a = document.activeElement, r0 = rowOf(a), i0 = r0 >= 0 ? rows[r0].indexOf(a) : 0;
         data = d; render();
-        if (onPlay || !el.contains(document.activeElement)) select(0, 0);
+        // (the same place again - a Scenes / Special Features play used to come back on Play)
+        if (r0 <= 0 || !select(r0, i0)) select(0, 0);
       }).catch(() => {});
     },
-    onClose() { closed = true; }
+    onClose() { closed = true; clearTimeout(restTimer); }
   };
 }

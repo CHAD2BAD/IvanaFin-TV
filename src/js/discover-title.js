@@ -46,7 +46,7 @@ function DiscoverTitleScreen(id, type) {
   el.tabIndex = -1;
   el.innerHTML = '<div class="bd"><div class="img"></div></div><div class="scroll"><div class="inner"><div class="msg">Loading…</div></div></div>';
   const bd = $('.bd', el), inner = $('.inner', el), store = [], boxes = [];
-  let data = null, rows = [], last = [], closed = false, rating = null, ratingDone = false, progress = '', canCancel = false, poll = 0, tick = 0;
+  let data = null, rows = [], last = [], closed = false, rest = null, restTimer = 0, rel = null, rating = null, ratingDone = false, progress = '', canCancel = false, poll = 0, tick = 0;
   const isMovie = type === 'movie';
   const status = () => (data && data.mediaInfo && data.mediaInfo.status) || 1;
 
@@ -115,19 +115,37 @@ function DiscoverTitleScreen(id, type) {
       (m.tagline ? '<div class="tag">' + esc(m.tagline) + '</div>' : '') +
       (m.overview ? '<button class="ovb"><span>' + esc(m.overview) + '</span></button>' : '') +
       '<div class="group">' + groups.filter((g) => g[2].length).map((g) => '<div><b>' + (g[2].length === 1 ? g[0] : g[1]) + '</b><span>' + esc(g[2].join(', ')) + '</span></div>').join('') + '</div></div>';
+    // the rows below (cast, More Like This, Recommended) a moment later, or at once on Down - built with the
+    // rest they cost the TV ~0.15-0.5 s of stutter as the page opened (2026-12-11; the film page does the same)
+    const head = h;
+    h = '';
+    let castMore = [];
     if (people.length) {
-      h += '<section class="row"><h3>Cast &amp; Crew</h3><div class="strip">' + people.map((p) =>
+      const cards = people.map((p) =>
         '<button class="item person" data-pid="' + (p.id || '') + '" data-pname="' + esc(p.name) + '"><div class="face"' +
         (p.img ? ' style="background-image:url(\'' + DSC_IMG + 'w185' + p.img + '\')"' : '') + '>' +
         (p.img ? '' : '<i>' + esc((p.name || '?').split(/\s+/).map((w) => w.charAt(0)).slice(0, 2).join('')) + '</i>') + '</div>' +
-        '<div class="nm">' + esc(p.name) + '</div><div class="rl">' + esc(p.role || '') + '</div></button>').join('') + '</div></section>';
+        '<div class="nm">' + esc(p.name) + '</div><div class="rl">' + esc(p.role || '') + '</div></button>');
+      h += '<section class="row cast"><h3>Cast &amp; Crew</h3><div class="strip">' + cards.slice(0, 10).join('') + '</div></section>';
+      castMore = cards.slice(10);
     }
     h += '<section class="row rel-similar" style="display:none"><h3>More Like This</h3><div class="strip"></div></section>' +
       '<section class="row rel-recommendations" style="display:none"><h3>Recommended</h3><div class="strip"></div></section>';
-    inner.innerHTML = h;
+    inner.innerHTML = head;
+    rest = { h, castMore };
     const logo = $('.logo', inner);
     if (logo) logo.onerror = () => { logo.remove(); $('.title', inner).style.display = ''; };
     collect();
+    restTimer = setTimeout(addRest, 700);
+  }
+  function addRest() {
+    clearTimeout(restTimer);
+    if (!rest || closed) return;
+    inner.insertAdjacentHTML('beforeend', rest.h);
+    const cs = $('.cast .strip', inner); if (cs) cs._more = rest.castMore;
+    rest = null;
+    collect();
+    related();
   }
   function collect() {
     rows = [$$('.btns .btn', inner)];
@@ -148,6 +166,7 @@ function DiscoverTitleScreen(id, type) {
     if (!row || !row.length) return false;
     i = Math.max(0, Math.min(i, row.length - 1));
     last[r] = i;
+    if (stripGrow(row[i])) collect();
     Focus.set(row[i]);
     const sec = row[i].closest('.row');
     el.classList.toggle('down', !!sec);
@@ -157,38 +176,47 @@ function DiscoverTitleScreen(id, type) {
   }
   const rowOf = (x) => rows.findIndex((r) => r.indexOf(x) >= 0);
 
+  // the backdrop decoded away from the screen and drawn on a canvas with its fade to the left and bottom painted
+  // in: as a CSS picture under a two-gradient mask the TV stalled ~0.2-0.4 s drawing it (round 13). If the picture
+  // can't be fetched as data, the CSS picture + mask (app.css .dtl .bd .img) as before.
   function showBackdrop() {
-    if (!data.backdropPath) return;
-    const url = DSC_IMG + 'w1280' + data.backdropPath, im = new Image();
-    im.onload = () => { if (closed) return; $('.img', bd).style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); };
-    im.src = url;
+    if (!data.backdropPath) { UI.reveal(el); return; }
+    const url = DSC_IMG + 'w1280' + data.backdropPath, e = Film.bitmap(url);
+    const css = () => { const im = new Image(); im.onload = () => { if (closed) return; $('.img', bd).style.backgroundImage = 'url("' + url + '")'; bd.classList.add('on'); }; im.src = url; };
+    const done = (bm) => { if (closed) return; if (dscCanvas(bd, bm, ...DSC_FADES.title)) bd.classList.add('on'); else css(); UI.reveal(el); };
+    if (e.bm) done(e.bm); else e.p.then(done);
   }
   function related() {
-    ['similar', 'recommendations'].forEach((rel) => Seerr.get(type + '/' + id + '/' + rel, { page: 1 }).then((res) => {
+    // (asked for as the page opened - load)
+    ['similar', 'recommendations'].forEach((kind) => rel[kind].then((res) => {
       if (closed) return;
       const list = ((res && res.results) || []).filter((x) => x.posterPath);
-      const sec = $('.rel-' + rel, inner);
+      const sec = $('.rel-' + kind, inner);
       if (!sec || !list.length) return;
-      $('.strip', sec).innerHTML = list.map((x) => {
+      const cards = list.map((x) => {
         const i = store.push(Object.assign({ mediaType: Seerr.typeOf(x, type) }, x)) - 1;
         return '<button class="item more" data-i="' + i + '"><div class="poster" style="background-image:url(\'' + DSC_IMG + 'w342' + x.posterPath + '\')"></div><div class="nm">' + esc(dscTitle(x)) + '</div></button>';
-      }).join('');
+      }), strip = $('.strip', sec);
+      strip.innerHTML = cards.slice(0, 10).join('');
+      strip._more = cards.slice(10);
       sec.style.display = '';
       collect();
     }, () => {}));
   }
 
   function load(first) {
-    return Seerr.get(type + '/' + id).then((d) => {
+    if (first) rel = { similar: Seerr.get(type + '/' + id + '/similar', { page: 1 }), recommendations: Seerr.get(type + '/' + id + '/recommendations', { page: 1 }) };
+    if (first) ['similar', 'recommendations'].forEach((r) => rel[r].catch(() => {}));
+    return Seerr.title(type, id, !first).then((d) => {
       if (closed) return;
       const before = status();
       data = d;
       if (first) {
-        render(); showBackdrop(); related(); select(0, 0);
+        render(); showBackdrop(); select(0, 0);
         setTimeout(() => { const q = $('.quick', inner); if (q) q.style.visibility = ''; }, 1000);
       } else if (status() !== before || !first) redrawButtons();
       checkCancel();
-    }, () => { if (!closed && first) inner.innerHTML = '<div class="msg">Couldn\'t load this title.</div>'; });
+    }, () => { if (!closed && first) { inner.innerHTML = '<div class="msg">Couldn\'t load this title.</div>'; UI.reveal(el); } });
   }
 
   // download progress while a request is on its way (the live Radarr / Sonarr queue, every 20 s)
@@ -408,10 +436,12 @@ function DiscoverTitleScreen(id, type) {
 
   return {
     el,
+    fade: 'wait', // (fades in once drawn with its backdrop - UI.reveal)
     first: () => (rows[0] && rows[0][0]) || el,
     onKey(k) {
       const b = boxes[boxes.length - 1];
       if (b) return b.key ? b.key(k) !== false : true;
+      if (rest && k === 'down') addRest(); // (Down before the rows came)
       const a = document.activeElement, r = rowOf(a);
       if (r < 0) { if (k !== 'back' && rows.length) { select(0, 0); return true; } return false; }
       const i = rows[r].indexOf(a);
@@ -423,7 +453,7 @@ function DiscoverTitleScreen(id, type) {
       return false;
     },
     onShow(back) { if (back && data) load(false); },
-    onClose() { closed = true; clearInterval(poll); }
+    onClose() { closed = true; clearInterval(poll); clearTimeout(restTimer); }
   };
 }
 

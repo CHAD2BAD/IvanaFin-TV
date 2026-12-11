@@ -64,15 +64,19 @@ const Library = (() => {
   return { first, query, poster, prefetch, PAGE, isSw, setSw, swCheck, swMode, setSwMode, swSort };
 })();
 
-function LibraryScreen(view) {
+function LibraryScreen(view, ahead) {
   const COLS = 5;
   const el = document.createElement('div');
-  el.className = 'screen lib';
+  el.className = 'screen lib' + (ahead ? ' pre hid' : ''); // (built ahead, hidden - UI.ahead, LibPre)
+  // built ahead: nothing selected (Home has the selection) and the rest of the library only once it is shown
+  const shown = () => !el.classList.contains('pre');
+  let unhideCancel = null;
+  function drawn() { if (el.classList.contains('hid')) unhideCancel = UI.whenIdle(() => { unhideCancel = null; el.classList.remove('hid'); }, 400); }
   el.innerHTML = '<div class="scroll"><div class="move"><div class="grid"></div></div></div>';
   const scroller = $('.scroll', el), move = $('.move', el);
   let grid = $('.grid', el);
   let items = [], total = 0, loading = false, closed = false;
-  let sw = false, swBtn = null, all = null; // Star Wars library: the order button, every title
+  let sw = false, swBtn = null, all = null, onBtn = false; // Star Wars library: the order button, every title, the user went up to it
 
   // pictures: set as a card comes within ~1.5 screens of view; never taken away again
   const io = new IntersectionObserver((entries) => {
@@ -151,7 +155,7 @@ function LibraryScreen(view) {
     add(Library.swSort(all, Library.swMode()));
     total = items.length;
     const at = keepId ? Math.max(0, items.findIndex((x) => x.Id === keepId)) : 0;
-    if (!swBtn.contains(document.activeElement) || keepId) select(at);
+    if (shown() && (!onBtn || !swBtn.contains(document.activeElement) || keepId)) select(at); // (the page opens on the first poster, not the button)
   }
   async function swAll(first) {
     // every title (the first page may be only part of it)
@@ -179,14 +183,16 @@ function LibraryScreen(view) {
       all = await swAll(r);
       if (closed) return;
       swDraw();
+      drawn();
       return;
     }
     if (known) { sw = false; $('.swbar', move).remove(); swBtn = null; } // (it was a Star Wars library before)
     total = r.TotalRecordCount || r.Items.length;
     add(r.Items);
     if (!r.Items.length) grid.outerHTML = '<div class="empty">Nothing here yet</div>';
-    else if (!grid.contains(document.activeElement)) select(0);
-    loadRest();
+    else if (shown() && !grid.contains(document.activeElement)) select(0);
+    drawn();
+    if (shown()) loadRest();
   }).catch((e) => { UI.toast('Could not load ' + view.name); console.warn(e); });
 
   return {
@@ -194,7 +200,7 @@ function LibraryScreen(view) {
     first: () => grid.children[0] || swBtn || el,
     onKey(k) {
       if (swBtn && document.activeElement === swBtn) {
-        if (k === 'down') { const c = grid.children[lastCol]; if (c) select(lastCol); else select(0); }
+        if (k === 'down') { onBtn = false; const c = grid.children[lastCol]; if (c) select(lastCol); else select(0); }
         return k === 'up' || k === 'down' || k === 'left' || k === 'right';
       }
       const c = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card');
@@ -203,10 +209,20 @@ function LibraryScreen(view) {
       if (k === 'right') { if ((i + 1) % COLS && i + 1 < n) select(i + 1); return true; }
       if (k === 'left') { if (i % COLS) select(i - 1); return true; }
       if (k === 'down') { if (i + COLS < n) select(i + COLS); else if (Math.floor(i / COLS) < Math.floor((n - 1) / COLS)) select(n - 1); return true; }
-      if (k === 'up') { if (i >= COLS) select(i - COLS); else if (swBtn) { lastCol = i; Focus.set(swBtn); } return true; }
+      if (k === 'up') { if (i >= COLS) select(i - COLS); else if (swBtn) { lastCol = i; onBtn = true; Focus.set(swBtn); } return true; }
       return false;
     },
     // (Back from a film: the grid kept its place while hidden, and the film's poster is selected again)
-    onClose() { closed = true; io.disconnect(); }
+    onClose() { closed = true; io.disconnect(); if (unhideCancel) unhideCancel(); UI.ahead.closed('lib'); },
+    discard() { closed = true; io.disconnect(); if (unhideCancel) unhideCancel(); el.remove(); },
+    activate() { loadRest(); }
   };
 }
+// a library built ahead while its tile on Home stays selected (UI.ahead)
+const LibPre = (() => {
+  const keyOf = (view) => 'lib:' + Api.auth.userId + ':' + view.id;
+  return {
+    build: (view) => UI.ahead.build(keyOf(view), () => LibraryScreen(view, true), 3 * 60000),
+    take: (view) => UI.ahead.take(keyOf(view), () => LibraryScreen(view))
+  };
+})();

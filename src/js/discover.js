@@ -60,12 +60,23 @@ const Seerr = (() => {
     if (c) { if (done) { if (c.done) done(c); else c.waiting.push(done); } return; }
     c = critics[key] = { waiting: done ? [done] : [], left: 2 };
     const one = () => { if (--c.left > 0) return; c.done = true; c.waiting.forEach((f) => f(c)); c.waiting = []; };
-    get(type + '/' + item.id).then((m) => { if (m && m.voteAverage != null) c.va = m.voteAverage; one(); }, one);
+    title(type, item.id).then((m) => { if (m && m.voteAverage != null) c.va = m.voteAverage; one(); }, one);
     get(type === 'movie' ? 'movie/' + item.id + '/ratingscombined' : 'tv/' + item.id + '/ratings').then((r) => {
       const rt = r && (r.rt || (r.criticsScore != null ? r : null));
       if (rt && rt.criticsScore != null) c.rt = rt.criticsScore;
       one();
     }, one);
+  }
+  // a title's details, kept 60 s: the header fetched them as its card was selected, so its page opens with
+  // them at once (fresh = ask again, the page coming back / after a request)
+  const titles = {};
+  function title(type, id, fresh) {
+    const k = type + ':' + id, t = titles[k];
+    if (!fresh && t && Date.now() - t.t < 60000) return t.p;
+    const p = get(type + '/' + id);
+    titles[k] = { p, t: Date.now() };
+    p.catch(() => { if (titles[k] && titles[k].p === p) delete titles[k]; });
+    return p;
   }
   // the IvanaFin helper (jellyfin-web-custom/server/seerr-helper, :5056): a real Cancel (request + download)
   function helper(method, path, body) {
@@ -77,9 +88,41 @@ const Seerr = (() => {
     }).then((r) => r.json().then((j) => { if (!r.ok) throw j; return j; }));
   }
   function markCancelled(type, id, on) { if (on) cancelled[type + ':' + id] = Date.now(); else delete cancelled[type + ':' + id]; }
-  return { get, post, row, prefetch, critic, critics, typeOf, helper, markCancelled };
+  return { get, post, row, prefetch, critic, critics, typeOf, helper, markCancelled, title };
 })();
 
+// a backdrop drawn on a canvas in box (the last child, over its CSS picture div) with its fades painted in:
+// h / v = [[where 0..1, opacity], ...] left to right / top to bottom, intersected like the CSS masks they replace
+// (app.css .dsc .bd > div, .dtl .bd .img). A masked CSS picture cost the TV 0.2-0.4 s to draw every time one
+// showed (round 13); the bitmap is decoded away from the screen (Film.bitmap). right: anchored top right, else
+// centred (ay: where it sits up/down, 0..1, default the middle). shade: a top-to-bottom darkening painted on
+// the picture first, [[where, black opacity], ...]. false = not drawn (use the CSS picture).
+// every set of fades painted with it (each its own drawing program on the TV - Film.warm sets them all up)
+const DSC_FADES = {
+  hero: [[[0, 0], [0.15, 0.15], [0.32, 0.5], [0.5, 0.85], [0.65, 1]], [[0.4, 1], [1, 0]]],
+  title: [[[0, 0], [0.6, 1]], [[0, 1], [1, 0]], true],
+  artist: [[[0, 0], [0.5, 1]], [[0, 1], [0.45, 1], [1, 0]], false, 0.3, [[0, 0.75], [0.27, 0.35], [0.6, 0]]]
+};
+function dscCanvas(box, bm, h, v, right, ay, shade) {
+  if (!bm || !bm.width) return false;
+  try {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return false;
+    let c = box.querySelector('canvas');
+    if (!c) { c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; box.appendChild(c); }
+    c.width = W; c.height = H;
+    const x = c.getContext('2d'), s = Math.max(W / bm.width, H / bm.height), dw = bm.width * s, dh = bm.height * s;
+    x.drawImage(bm, right ? W - dw : (W - dw) / 2, right ? 0 : (H - dh) * (ay == null ? 0.5 : ay), dw, dh);
+    if (shade) { const g = x.createLinearGradient(0, 0, 0, H); shade.forEach((p) => g.addColorStop(p[0], 'rgba(0,0,0,' + p[1] + ')')); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    x.globalCompositeOperation = 'destination-in';
+    [[h, W, 0], [v, 0, H]].forEach(([st, gx, gy]) => {
+      const g = x.createLinearGradient(0, 0, gx, gy);
+      st.forEach((p) => g.addColorStop(p[0], 'rgba(0,0,0,' + p[1] + ')'));
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+    });
+    return true;
+  } catch (e) { return false; }
+}
 function dscTitle(i) { return i.title || i.name || ''; }
 function dscYear(i) { const d = i.releaseDate || i.firstAirDate || ''; return d ? d.slice(0, 4) : ''; }
 function dscTomato(fresh) {
@@ -113,12 +156,12 @@ function dscStrip(x) {
   s.style.transform = sx ? 'translateX(' + (-sx) + 'px)' : '';
 }
 
-function DiscoverScreen() {
+function DiscoverScreen(ahead) {
   const el = document.createElement('div');
-  el.className = 'screen dsc';
+  el.className = 'screen dsc' + (ahead ? ' pre hid' : ''); // (built ahead, hidden - see DscPre)
   el.innerHTML = '<div class="bd"><div></div></div><div class="tabs">' + DSC_TABS.map((t, i) => '<button class="tab" data-tab="' + i + '">' + esc(t) + '</button>').join('') + '</div><div class="body"></div>';
   const tabs = $$('.tab', el), body = $('.body', el), bd = $('.bd', el), items = [], cache = {};
-  let tab = 0, heroFor = null, heroTimer = 0, closed = false;
+  let tab = 0, heroFor = null, heroTimer = 0, closed = false, laterCancel = null, unhideCancel = null;
 
   // ---- the Discover tab ----
   function buildDiscover() {
@@ -126,14 +169,32 @@ function DiscoverScreen() {
     c.className = 'dc rowsview';
     c.innerHTML = '<div class="hero"></div><div class="rows"><div class="rin">' + DSC_ROWS.map((r) => '<section class="drow"><h3>' + esc(r.title) + '</h3><div class="sw"><div class="strip"></div></div></section>').join('') + '</div></div>';
     const secs = $$('.drow', c);
-    DSC_ROWS.forEach((r, ri) => Seerr.row(r.path).then((res) => {
+    // Only the first row is on screen at first: the others are built 0.8 s later, after the fade (or at once on
+    // Down) - building all five rows (~100 cards) and their posters as the page opened stalled the TV ~0.23 s
+    const t0 = Date.now(), later = [];
+    let laterTimer = 0;
+    function fill(ri, res) {
       if (closed) return;
-      const list = ((res && res.results) || []).filter((x) => x.posterPath);
+      const r = DSC_ROWS[ri], list = ((res && res.results) || []).filter((x) => x.posterPath);
       $('.strip', secs[ri]).innerHTML = list.map((x) => dscCard(x, r.type, items)).join('');
       list.slice(0, 4).forEach((x) => Seerr.critic(x));
-      dscPaint(secs[ri], window.innerWidth * 1.3, window.innerHeight * 1.2);
+      dscPaint(secs[ri], window.innerWidth * 1.3, ri ? window.innerHeight * 1.2 : window.innerHeight);
       if (ri === 0 && list[0] && !heroFor) showHero(items[+$('.dcard', secs[0]).dataset.i]);
-      if (ri === 0 && tab === 0 && document.activeElement === tabs[0] && UI.top() && UI.top().el === el) { /* stay on the tab */ }
+    }
+    c._fillRest = () => {
+      clearTimeout(laterTimer); laterTimer = 0;
+      if (laterCancel) { laterCancel(); laterCancel = null; }
+      later.splice(0).forEach((f) => f());
+      // built ahead: last, its pictures painted (drawn under Home) - once the remote is still again
+      if (el.classList.contains('hid')) { if (unhideCancel) unhideCancel(); unhideCancel = UI.whenIdle(() => { unhideCancel = null; el.classList.remove('hid'); }, 400); }
+    };
+    DSC_ROWS.forEach((r, ri) => Seerr.row(r.path).then((res) => {
+      const pre = el.classList.contains('pre');
+      if (!ri || (!pre && Date.now() - t0 > 800)) { fill(ri, res); return; }
+      later.push(() => fill(ri, res));
+      // (built ahead: the other rows once the remote is still)
+      if (pre) { if (!laterCancel) laterCancel = UI.whenIdle(() => { laterCancel = null; c._fillRest(); }, 400); }
+      else if (!laterTimer) laterTimer = setTimeout(c._fillRest, Math.max(0, 800 - (Date.now() - t0)));
     }, () => { $('.strip', secs[ri]).innerHTML = '<div class="msg">Couldn\'t load this row.</div>'; }));
     c._rowOf = (card) => secs.indexOf(card.closest('.drow'));
     c._place = (card) => { // the row right under the header
@@ -148,6 +209,7 @@ function DiscoverScreen() {
       if (k === 'right' && i + 1 < cards.length) return pick(cards[i + 1]);
       if (k === 'up' && r === 0) return Focus.set(tabs[tab]);
       if (k === 'up' || k === 'down') {
+        c._fillRest();
         let n = r + (k === 'up' ? -1 : 1);
         while (n >= 0 && n < secs.length && !$('.dcard', secs[n])) n += k === 'up' ? -1 : 1;
         if (n < 0 || n >= secs.length) return;
@@ -180,9 +242,15 @@ function DiscoverScreen() {
     Seerr.critic(item, () => { if (heroFor === item) { sub.innerHTML = heroSub(item); sub.style.visibility = ''; } });
     const url = item.backdropPath ? DSC_IMG + 'w1280' + item.backdropPath : '';
     if (!url) { bd.classList.remove('on'); return; }
-    const im = new Image();
-    im.onload = () => { if (heroFor !== item) return; bd.firstChild.style.backgroundImage = 'url("' + url + '")'; bd.classList.toggle('on', tab === 0); };
-    im.src = url;
+    const e = Film.bitmap(url);
+    const done = (bm) => {
+      if (heroFor !== item) return;
+      // (backgroundImage marks "has a picture" - line below in the tab switch; with the canvas it is "none")
+      if (dscCanvas(bd, bm, ...DSC_FADES.hero)) bd.firstChild.style.backgroundImage = 'none';
+      else { const cv = $('canvas', bd); if (cv) cv.remove(); bd.firstChild.style.backgroundImage = 'url("' + url + '")'; }
+      bd.classList.toggle('on', tab === 0);
+    };
+    if (e.bm) done(e.bm); else e.p.then(done);
   }
 
   // ---- grids: Movies, TV Shows, Search results, your requests ----
@@ -343,6 +411,12 @@ function DiscoverScreen() {
       if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { Focus.set(tabs[tab]); return true; }
       return false;
     },
-    onClose() { closed = true; clearTimeout(heroTimer); }
+    onClose() { closed = true; clearTimeout(heroTimer); if (laterCancel) laterCancel(); if (unhideCancel) unhideCancel(); UI.ahead.closed('discover'); },
+    discard() { closed = true; clearTimeout(heroTimer); if (laterCancel) laterCancel(); if (unhideCancel) unhideCancel(); el.remove(); }
   };
 }
+// Discover built ahead while its button on Home stays selected (UI.ahead)
+const DscPre = {
+  build: () => UI.ahead.build('discover:' + Api.auth.userId, () => DiscoverScreen(true), 3 * 60000),
+  take: () => UI.ahead.take('discover:' + Api.auth.userId, () => DiscoverScreen())
+};

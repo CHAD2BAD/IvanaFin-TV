@@ -178,7 +178,8 @@ function ArtistScreen(id) {
   nav.collect();
   function draw(d) {
     data = d;
-    const a = d.item, h = muArtistHero(a);
+    const a = d.item, h = muArtistHero(a), art = h.art;
+    h.art = ''; // (painted on a canvas below)
     h.meta = h.meta.replace('Artist', d.albums.length + (d.albums.length === 1 ? ' album' : ' albums') + (d.count ? ' • ' + muSongs(d.count) : ''));
     let html = muTop() + muHero(h, 'Artist') +
       '<div class="acts nr"><button class="fx bt pri" data-act="play">' + icon('play_arrow') + '<span>Play</span></button>' +
@@ -195,6 +196,18 @@ function ArtistScreen(id) {
         '<span class="tx"><span class="an">' + esc(a.Name) + '</span><span class="ao">' + esc(a.Overview) + '</span><span class="rm">Read more</span></span></button></section>';
     }
     pg.innerHTML = html;
+    // the picture with its fades and top shading painted on a canvas: as a CSS picture under a two-gradient mask
+    // the TV stalled ~0.2 s drawing the page (2026-12-11, like Discover's backdrops - dscCanvas)
+    const hart = $('.hart', pg);
+    if (art && hart) {
+      const e = Film.bitmap(art);
+      const put = (bm) => {
+        if (!hart.isConnected) return;
+        if (dscCanvas(hart, bm, ...DSC_FADES.artist)) hart.classList.add('cv');
+        else hart.style.backgroundImage = 'url("' + art + '")';
+      };
+      if (e.bm) put(e.bm); else e.p.then(put);
+    }
     MuPal.apply(el, h.tint);
     s.tracks = d.popular;
     s.marks(); s.mini();
@@ -258,7 +271,7 @@ function MuLibraryScreen() {
     const liked = h && h.liked ? muLikedCard(h.liked) : '';
     pg.innerHTML = muTop() + head(items.length) +
       (mode === 'playlists' && !items.length && !liked ? '<div class="empty">No playlists yet</div>' : '') +
-      '<div class="gd nr" data-cols="7">' + liked + items.map(mode === 'albums' ? muGridCard : mode === 'playlists' ? muGridPlaylist : muGridArtist).join('') + '</div>';
+      muGrid((liked ? [liked] : []).concat(items.map(mode === 'albums' ? muGridCard : mode === 'playlists' ? muGridPlaylist : muGridArtist)));
     s.marks(); s.mini();
     nav.collect(); nav.paint();
     nav.selectEl($('[data-lib="' + (focusLib || mode) + '"]', pg));
@@ -382,7 +395,7 @@ function MuBrowseScreen(k) {
     const list = b.artists ? b.artists.map(muGridArtist) : b.items.slice().sort((x, y) => (y.ProductionYear || 0) - (x.ProductionYear || 0)).map(muGridCard);
     pg.innerHTML = muTop() + '<div class="bvh"><div class="k">' + (b.artists ? 'Artists' : 'Collection') + '</div><h1>' + esc(b.name) + '</h1>' +
       '<div class="k">' + list.length + (b.artists ? (list.length === 1 ? ' artist' : ' artists') : (list.length === 1 ? ' album' : ' albums')) + '</div></div>' +
-      '<div class="gd nr" data-cols="7">' + list.join('') + '</div>';
+      muGrid(list);
     s.marks(); s.mini();
     nav.collect(); nav.paint();
     nav.selectEl($('.gd .cd', pg));

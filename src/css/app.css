@@ -14,12 +14,23 @@ button { font: inherit; color: inherit; }
 .mi { font-family: 'Material Icons'; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
 
 #app { position: fixed; inset: 0; background: #000; }
-.screen { position: absolute; inset: 0; background: #000; overflow: hidden; }
-.screen.off { display: none; }
-/* film / show pages fade in from black (UI.push / UI.reveal); the backdrop comes with the page, not after it */
-.screen.fade { opacity: 0; will-change: opacity; }
+/* (isolation: a page kept drawn under another - ui.js layers - must not show its z-indexed parts over it) */
+.screen { position: absolute; inset: 0; background: #000; overflow: hidden; isolation: isolate; }
+.screen.off:not(.keep) { display: none; }
+/* Home kept is hidden, not drawn: drawn under the page opened from it, it cost the TV ~0.1 s on that page's open;
+   its tile pictures are canvases, which keep, so Back to Home is still instant. (Not other pages: hidden they lost
+   their pictures - Back from the player to a film page went 0.08 -> 0.27 s; measured on the S90D) */
+.screen.home.off.keep { visibility: hidden; }
+/* a page built ahead, not shown yet (Music Home - music.js MuPre): drawn under Home (opaque, so never seen), so its
+   pictures are painted before it opens (hidden, opening it still waited ~0.03 s more for that). Not while Home
+   itself is covered: drawn under other pages it would slow them. */
+.screen.pre { z-index: -1; pointer-events: none; }
+.screen.home.off ~ .screen.pre, .screen.pre.hid { visibility: hidden; }
+/* pages fade in from black (UI.push / UI.reveal): a black cover over the page fades away (the page itself is
+   opaque at once, so the page under it never shows through); the backdrop comes with the page, not after it */
+.screen.fade::after { content: ""; position: absolute; inset: 0; z-index: 1000; background: #000; pointer-events: none; will-change: opacity; }
 .screen.fade .bd { transition: none; }
-.screen.fade.in { opacity: 1; transition: opacity .35s ease-out; }
+.screen.fade.in::after { opacity: 0; transition: opacity .35s ease-out; }
 
 /* toast */
 #toast { position: fixed; left: 50%; bottom: calc(var(--dp) * 36); transform: translateX(-50%); z-index: 99; padding: calc(var(--dp) * 8) calc(var(--dp) * 18);
@@ -50,6 +61,7 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 0 calc(var(--dp) * 1.5) transparent; }
 .tile:focus { box-shadow: 0 0 0 calc(var(--dp) * 1.5) #fff; }
 .tile .pic { position: absolute; inset: 0; background: center / cover no-repeat; }
+.tile .pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tile .shade { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
 .tile .name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 calc(var(--dp) * 24); text-align: center;
   color: #fff; font-size: calc(var(--dp) * 45); font-weight: 700; line-height: 1.15;
@@ -77,6 +89,7 @@ button { font: inherit; color: inherit; }
 .film .bd::after { content: ""; position: absolute; inset: 0; z-index: 2;
   background-image: linear-gradient(to top, rgba(0,0,0,.94) 0%, rgba(0,0,0,.72) 30%, rgba(0,0,0,.18) 60%, rgba(0,0,0,0) 80%); }
 .film.down .bd::before { opacity: 1; }
+.film .bd.cv::after, .show .bd.cv::after { display: none; } /* (painted into the canvas - Film.paint) */
 .film .scroll { position: relative; z-index: 3; height: 100%; overflow: hidden; }
 .film .inner { will-change: transform; transition: transform .2s ease-out; padding-bottom: calc(var(--dp) * 48); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.6); }
 .film .head { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; min-height: 100vh;
@@ -250,7 +263,8 @@ button { font: inherit; color: inherit; }
 .search .card2 .pic { width: 100%; padding-top: 150%; border-radius: calc(var(--dp) * 4); background: #141414 center / cover no-repeat;
   box-shadow: 0 0 0 calc(var(--dp) * 1.5) transparent; transition: transform .12s; }
 .search .card2.wide .pic { padding-top: 56.25%; }
-.search .card2.person .pic { border-radius: 50%; padding-top: 100%; }
+.search .card2.person .pic { position: relative; border-radius: 50%; padding-top: 100%; }
+.search .card2.person .pic i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: calc(var(--dp) * 30); font-weight: 600; opacity: .6; }
 .search .card2:focus .pic { box-shadow: 0 0 0 calc(var(--dp) * 2) #fff; transform: scale(1.1); }
 .search .t { width: 100%; margin-top: calc(var(--dp) * 8); font-size: calc(var(--dp) * 14); font-weight: 600; line-height: calc(var(--dp) * 18); letter-spacing: calc(var(--dp) * .25);
   text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -287,6 +301,7 @@ button { font: inherit; color: inherit; }
 .mu .hart.sq { width: calc(var(--dp) * 230); height: calc(var(--dp) * 230); top: calc(var(--dp) * 24); right: calc(var(--dp) * 40); border-radius: calc(var(--dp) * 8); background-size: cover; background-position: center; opacity: 1;
   box-shadow: 0 calc(var(--dp) * 8) calc(var(--dp) * 24) rgba(0,0,0,.45); -webkit-mask-image: none; }
 .mu .hart.sq::after { display: none; }
+.mu .hart.cv { -webkit-mask-image: none; } .mu .hart.cv::after { display: none; } /* (fades painted on its canvas - ArtistScreen) */
 .mu .hero { position: relative; padding: calc(var(--dp) * 124) calc(var(--dp) * 40) 0; min-height: calc(var(--dp) * 141); box-sizing: content-box; max-width: 52%; }
 .mu .hk2 { font-size: calc(var(--dp) * 10); font-weight: 500; color: rgba(255,255,255,.7); margin-bottom: calc(var(--dp) * 4); }
 .mu .ht { font-size: calc(var(--dp) * 32); line-height: 1.12; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
@@ -298,6 +313,7 @@ button { font: inherit; color: inherit; }
 .mu .sc { display: flex; align-items: center; gap: calc(var(--dp) * 10); height: calc(var(--dp) * 50); background: var(--sct, rgba(255,255,255,.09)); border-radius: calc(var(--dp) * 4); overflow: hidden; padding-right: calc(var(--dp) * 10);
   font-size: calc(var(--dp) * 12); font-weight: 700; transition: transform .16s cubic-bezier(.34,1.45,.64,1); }
 .mu .sc .c { flex: none; width: calc(var(--dp) * 50); height: calc(var(--dp) * 50); background: #333 center / cover no-repeat; }
+.mu .sc .c img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mu .sc .n { min-width: 0; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .mu .sc:focus { transform: scale(1.04); box-shadow: 0 0 0 calc(var(--dp) * 2) #fff; }
 /* rows of square cards */
@@ -423,7 +439,8 @@ button { font: inherit; color: inherit; }
 .mu .cd .p.liked .mi { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: calc(var(--dp) * 40); }
 /* grids, 7 across, each card washed with its cover's colour */
 .mu .gd { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--dp) * 16) calc(var(--dp) * 18); padding: calc(var(--dp) * 3) calc(var(--dp) * 40); }
-.mu .gd .cd { width: auto; padding: calc(var(--dp) * 7) calc(var(--dp) * 7) calc(var(--dp) * 9); border-radius: calc(var(--dp) * 8); background: var(--sct, rgba(255,255,255,.06)); transition: background-color .5s; }
+/* (no colour fade: the TV redrew the whole grid every frame of it - the colour comes with the picture, MuPage show) */
+.mu .gd .cd { width: auto; padding: calc(var(--dp) * 7) calc(var(--dp) * 7) calc(var(--dp) * 9); border-radius: calc(var(--dp) * 8); background: var(--sct, rgba(255,255,255,.06)); }
 .mu .gd .cd .p { box-shadow: 0 calc(var(--dp) * 3) calc(var(--dp) * 10) rgba(0,0,0,.3); }
 .mu .gd .cd:focus .p { box-shadow: 0 0 0 calc(var(--dp) * 2) var(--mtc), 0 0 0 calc(var(--dp) * 4) #fff; }
 /* Your Library head */
