@@ -12,10 +12,6 @@ starts quickly and responds at once to the remote.
 
 There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)).
 
-> **Coming from the old IvanaFin for Android?** That app (1.0 - 1.2.1,
-> based on Wholphin) is no longer developed and won't offer this one by itself: install `IvanaFin.apk` from here over
-> it, then sign in again. From then on the app tells you about new versions.
-
 > **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
 > code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. The Android app is the same code with Android's own
 > video player behind it; it is new, and was tested on a Fire TV Stick 4K Max and the Android TV emulator. If something doesn't work
