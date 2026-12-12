@@ -12,7 +12,7 @@ starts quickly and responds at once to the remote.
 
 There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)).
 
-> **Coming from the old [IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Android)?** That app (1.0 - 1.2.1,
+> **Coming from the old IvanaFin for Android?** That app (1.0 - 1.2.1,
 > based on Wholphin) is no longer developed and won't offer this one by itself: install `IvanaFin.apk` from here over
 > it, then sign in again. From then on the app tells you about new versions.
 
@@ -103,7 +103,7 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
      Install unknown apps* > turn on **Downloader**.
    - Google TV / Android TV: *Settings > System > About*, press OK on *Android TV OS build* 7 times, then *Settings >
      Apps > Security & restrictions > Unknown sources* > turn on **Downloader**.
-2. Open Downloader and type `chad2bad.github.io/IvanaFin-Android/fire` - it downloads `IvanaFin.apk` from
+2. Open Downloader and type `chad2bad.github.io/IvanaFin-TV/fire` - it downloads `IvanaFin.apk` from
    [Releases](../../releases).
 3. Choose **Install**, open IvanaFin and sign in to your Jellyfin server.
 
@@ -250,7 +250,7 @@ hold each TV's app details and icons. The Jellyfin web version is `web\` with th
 - **JavaScript Injector** and **Jellyfin Enhanced** plugins by n00bcodr.
 - **Star Wars facts** shown in the Planets / Characters / Starships rows are summarised from
   [Wookieepedia](https://starwars.fandom.com) (text under CC BY-SA 3.0). The pictures are copies from
-  Wookieepedia kept in the [IvanaFin repo](https://github.com/CHAD2BAD/IvanaFin-Android/tree/main/extras/star-wars);
+  Wookieepedia kept in [extras/star-wars](extras/star-wars);
   they belong to their owners. Star Wars is a trademark of Lucasfilm Ltd. This project is not affiliated
   with Lucasfilm or Disney.
 - Samsung and Tizen are trademarks of Samsung Electronics; LG and webOS are trademarks of LG Electronics.
