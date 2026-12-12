@@ -96,12 +96,43 @@ const Sw = (() => {
     }).filter(Boolean);
   }
   const bg = (u) => u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '';
+  // Android: these pictures (600 px, shown at ~200) decoded by the drawing thread as Down brought two rows of them into
+  // view stopped the page for 0.3-0.44 s on a Fire TV stick. So pictures() makes them ready beforehand, one by one, away
+  // from the screen, and draws each at its own size on a small canvas (kept in ordinary memory: part of the page, not a
+  // layer of its own).
+  const rowBg = (u) => !IS_ANDROID ? bg(u) : u ? ' data-pic="' + esc(u) + '"' : '';
+  async function pictures(box) {
+    if (!IS_ANDROID) return;
+    const todo = $$('[data-pic]', box), first = { face: 0, pic: 0 };
+    const work = async () => {
+      for (let p; (p = todo.shift());) {
+        const u = p.dataset.pic;
+        p.removeAttribute('data-pic');
+        try {
+          const r = await fetch(u);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const bm = await createImageBitmap(await r.blob());
+          if (!p.isConnected) { bm.close(); return; }
+          const kind = p.classList.contains('face') ? 'face' : 'pic';
+          const w = first[kind] || (first[kind] = Math.round(p.offsetWidth * 1.1)), h = kind === 'face' ? w : Math.round(w * 9 / 16);
+          const cs = getComputedStyle(p), s = Math[cs.backgroundSize === 'contain' ? 'min' : 'max'](w / bm.width, h / bm.height), dw = bm.width * s, dh = bm.height * s;
+          const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+          c.width = w; c.height = h;
+          x.imageSmoothingQuality = 'medium';
+          x.drawImage(bm, (w - dw) / 2, p.parentNode.classList.contains('sw-char') ? 0 : (h - dh) / 2, dw, dh);
+          bm.close();
+          p.appendChild(c);
+        } catch (e) { p.style.backgroundImage = 'url(\'' + u + '\')'; }
+      }
+    };
+    await Promise.all([work(), work()]);
+  }
   function rowHtml(entry, kind) {
     const l = list(entry, kind), K = KINDS[kind];
     if (!l.length) return '';
     return '<section class="row sw"><h3>' + esc(K.row) + '</h3><div class="strip">' + l.map((e) => kind === 'ship'
-      ? '<button class="item wide sw-ship" data-sw="ship:' + esc(e.slug) + '"><div class="pic"' + bg(e.image) + '></div><div class="band"><div class="t">' + esc(e.name) + '</div><div class="s">' + esc(e.type || '') + '</div></div></button>'
-      : '<button class="item person sw-' + kind + '" data-sw="' + kind + ':' + esc(e.slug) + '"><div class="face"' + bg(e.image) + '></div><div class="nm">' + esc(e.name) + '</div>' +
+      ? '<button class="item wide sw-ship" data-sw="ship:' + esc(e.slug) + '"><div class="pic"' + rowBg(e.image) + '></div><div class="band"><div class="t">' + esc(e.name) + '</div><div class="s">' + esc(e.type || '') + '</div></div></button>'
+      : '<button class="item person sw-' + kind + '" data-sw="' + kind + ':' + esc(e.slug) + '"><div class="face"' + rowBg(e.image) + '></div><div class="nm">' + esc(e.name) + '</div>' +
         (K.sub ? '<div class="rl">' + esc(e[K.sub] || '') + '</div>' : '') + '</button>').join('') + '</div></section>';
   }
   const rowsHtml = (entry) => entry ? rowHtml(entry, 'planet') + rowHtml(entry, 'char') + rowHtml(entry, 'ship') : '';
@@ -196,5 +227,5 @@ const Sw = (() => {
     });
   }
 
-  return { ready, film, season, place, index, timeline, filmNeighbours, seasonNeighbours, list, rowsHtml, storyHtml, card, crawl, open };
+  return { ready, film, season, place, index, timeline, filmNeighbours, seasonNeighbours, list, rowsHtml, pictures, storyHtml, card, crawl, open };
 })();

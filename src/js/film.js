@@ -234,6 +234,7 @@ function FilmScreen(id) {
     inner.insertAdjacentHTML('beforeend', r.h);
     stripTrim(inner, 10);
     collect();
+    Sw.pictures(inner);
     if (r.sw) Sw.timeline().then((list) => {
       const box = $('.swstory', inner);
       if (closed || !box) return;

@@ -169,6 +169,7 @@ function ShowScreen(id, opts) {
     if (swFor !== seasonId) {
       swFor = seasonId;
       $('.swrows', inner).innerHTML = sw ? Sw.rowsHtml(sw) + '<div class="swstory"></div>' : '';
+      Sw.pictures($('.swrows', inner));
       if (sw) Sw.timeline().then((list) => {
         const box = $('.swstory', inner);
         if (closed || swFor !== seasonId || !box) return;

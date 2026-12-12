@@ -643,6 +643,8 @@ html.nv .player video, html.nv .screen.off, html.nv .screen.pre { visibility: hi
 .dbox .seasons { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--dp) * 8); padding: calc(var(--dp) * 4); overflow: hidden; max-height: 46vh; }
 
 /* ---- Star Wars extras (film + show pages; IvanaFin OG movie-page.js / sw-card.js sizes) ---- */
+.sw .pic { position: relative; }
+.sw .face canvas, .sw .pic canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: inherit; }
 .sw-planet .face { background-color: #000; }
 .sw-char .face { background-position: center top; }
 .sw-char .nm { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }

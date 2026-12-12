@@ -45,7 +45,11 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.text.TextOutput
+import androidx.media3.exoplayer.text.TextRenderer
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.SubtitleView
 import com.google.common.util.concurrent.Futures
@@ -100,6 +104,11 @@ class VideoPlayer(private val act: Activity, private val root: FrameLayout, priv
                     override fun getFormatSupport(format: Format) = if (no(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
                 }
             }
+            // (see PicturesLater)
+            override fun buildTextRenderers(context: Context, output: TextOutput, looper: Looper, extensionRendererMode: Int, out: ArrayList<Renderer>) {
+                super.buildTextRenderers(context, output, looper, extensionRendererMode, out)
+                out.forEach { if (it is TextRenderer) it.experimentalSetLegacyDecodingEnabled(true) }
+            }
             // Amazon's Dolby decoder takes 4096 bytes at a time unless told otherwise; 7.1 Atmos comes in pieces of
             // 6656 (Interstellar) and then never plays
             override fun buildAudioRenderers(
@@ -123,7 +132,7 @@ class VideoPlayer(private val act: Activity, private val root: FrameLayout, priv
                 MediaCodecSelector.DEFAULT.getDecoderInfos(if (noDolbyVision && mime == MimeTypes.VIDEO_DOLBY_VISION) MimeTypes.VIDEO_H265 else mime, secure, tunnel)
             }
         ExoPlayer.Builder(act, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(CuesSource.Factory(http)).setSubtitleParserFactory(PicturesLater))
             .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(96 * 1024 * 1024).setBufferDurationsMs(50000, 50000, 2000, 4000).build())
             .build().also {
                 it.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
@@ -134,6 +143,18 @@ class VideoPlayer(private val act: Activity, private val root: FrameLayout, priv
                 if (muted) it.volume = 0f
                 exo = it
             }
+    }
+
+    /**
+     * Picture subtitles (Blu-ray, DVD) are made into pictures when they are shown. The player's own way is to do that for
+     * every subtitle track of the film while it loads: with Interstellar's 76 tracks that kept a Fire TV stick's loading at
+     * a quarter of what its Wi-Fi gives, too slow for the film. Written ones are little work and go the usual way.
+     */
+    private object PicturesLater : SubtitleParser.Factory {
+        private val all = DefaultSubtitleParserFactory()
+        override fun supportsFormat(f: Format) = f.sampleMimeType != MimeTypes.APPLICATION_PGS && f.sampleMimeType != MimeTypes.APPLICATION_VOBSUB && all.supportsFormat(f)
+        override fun getCueReplacementBehavior(f: Format) = all.getCueReplacementBehavior(f)
+        override fun create(f: Format): SubtitleParser = all.create(f)
     }
 
     // ---- from the page ----
