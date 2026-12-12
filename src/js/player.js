@@ -33,7 +33,9 @@ const Player = (() => {
   // When the file also has a track the TV can play (AC3 / E-AC3 / AAC...), in English if there is English,
   // that one is used instead - never an extra (commentary, score...) and never fewer channels (surround stays
   // surround). Same rules as IvanaFin OG (playback-tweaks.js); a track picked by hand is always kept.
-  const UNPLAYABLE = { dts: 1, truehd: 1, mlp: 1 };
+  // (Android plays them all)
+  if (IS_ANDROID) Native.profile(PROFILE);
+  const UNPLAYABLE = IS_ANDROID ? {} : { dts: 1, truehd: 1, mlp: 1 };
   function pickAudio(streams) {
     const auds = streams.filter((x) => x.Type === 'Audio');
     if (!auds.length) return null;
@@ -111,7 +113,7 @@ const Player = (() => {
       B('fav', 'favorite', 'gone') + B('subs', 'closed_caption', 'gone') + B('audio', 'audiotrack', 'gone') + B('settings', 'settings') + '</div></div>' +
       '<div class="srow"><span class="cur">0:00</span><button class="seek"><div class="tp" hidden><b></b></div><div class="bar"><div class="ticks"></div><div class="fill"></div></div></button><span class="end"></span></div>' +
       '</div></div>';
-    const video = $('video', el), fill = $('.fill', el), cur = $('.cur', el), end = $('.end', el), ends = $('.ends', el), now = $('.now', el), ticks = $('.ticks', el);
+    const video = IS_ANDROID ? Native.video($('video', el)) : $('video', el), fill = $('.fill', el), cur = $('.cur', el), end = $('.end', el), ends = $('.ends', el), now = $('.now', el), ticks = $('.ticks', el);
     const btn = (a) => $('[data-a="' + a + '"]', el), seekBar = $('.seek', el);
     let src = null, session = '', method = '', closed = false, triedTranscode = false, reportTimer = 0, osdTimer = 0, subUrl = null;
     let full = null, chapters = [], prevEp = null, nextEp = null, fav = false;
@@ -142,6 +144,7 @@ const Player = (() => {
       src = r.MediaSources && r.MediaSources[0];
       session = r.PlaySessionId;
       if (!src) throw new Error(r.ErrorCode || 'nothing to play');
+      if (IS_ANDROID) Native.textSubs(item, src);
       // the TV's video element cannot switch audio tracks (audioTracks is empty): it plays the file's first
       // one. Another track (picked, or the server's default - e.g. because the first is TrueHD) means the
       // server's repackaged stream (HLS, picture and sound copied). Decided here: this server's own
@@ -153,7 +156,8 @@ const Player = (() => {
         if (better != null && better !== src.DefaultAudioStreamIndex) { o.audio = better; return start(noDirect); }
       }
       const want = o.audio != null ? o.audio : src.DefaultAudioStreamIndex;
-      if (!noDirect && audios.length > 1 && want != null && want !== audios[0].Index) return start(true);
+      // (Android's player can switch)
+      if (!IS_ANDROID && !noDirect && audios.length > 1 && want != null && want !== audios[0].Index) return start(true);
       let url;
       if (src.SupportsDirectPlay || (src.SupportsDirectStream && !src.TranscodingUrl)) {
         method = src.SupportsDirectPlay ? 'DirectPlay' : 'DirectStream';
@@ -165,19 +169,31 @@ const Player = (() => {
         if (want != null) url = /[?&]AudioStreamIndex=/i.test(url) ? url.replace(/([?&]AudioStreamIndex=)\d+/i, '$1' + want) : url + '&AudioStreamIndex=' + want;
       } else throw new Error('this TV cannot play this file');
       // subtitles delivered as a WebVTT file: loaded as text, shown by the video element
-      const s = o.sub != null && o.sub >= 0 && (src.MediaStreams || []).find((x) => x.Index === o.sub);
-      if (s && s.DeliveryMethod === 'External' && s.DeliveryUrl) addSubs(s);
+      loadSubs();
       show('subs', (src.MediaStreams || []).some((x) => x.Type === 'Subtitle'));
       show('audio', audios.length > 1);
+      if (IS_ANDROID) { Native.tracks(video, src, method !== 'Transcode', want, o.sub); video._start = pendingSeek; }
       video.src = url;
       video.play().catch(() => {});
+    }
+    function loadSubs() {
+      const s = o.sub != null && o.sub >= 0 && (src.MediaStreams || []).find((x) => x.Index === o.sub);
+      if (!s || s.DeliveryMethod !== 'External' || !s.DeliveryUrl) return;
+      if (!IS_ANDROID || method === 'Transcode' || !Native.inFile(s)) { addSubs(s); return; }
+      // Android's player reads them from the film; only if it can't: from the server
+      subStyle();
+      video._noSubs = () => { if (!closed && o.sub === s.Index) addSubs(s); };
+    }
+    function dropSubs() {
+      $$('track', video).forEach((t) => t.remove());
+      if (subUrl) { URL.revokeObjectURL(subUrl); subUrl = null; }
     }
     // Settings > Subtitles > Size / Look, for the TV's own subtitle drawing (::cue)
     function subStyle() {
       let st = document.getElementById('ivf-cue');
       if (!st) { st = document.createElement('style'); st.id = 'ivf-cue'; document.head.appendChild(st); }
       const px = Math.round(window.innerHeight * 0.045 * P('subSize', 1)), look = P('subLook', 'shadow');
-      st.textContent = '.player video::cue { font-family: Roboto, sans-serif; font-size: ' + px + 'px; line-height: 1.25; color: #fff; ' +
+      st.textContent = '.player video::cue, .player .nsub span { font-family: Roboto, sans-serif; font-size: ' + px + 'px; line-height: 1.25; color: #fff; ' +
         (look === 'box' ? 'background: rgba(0,0,0,.75); text-shadow: none;' : look === 'outline' ? 'background: transparent; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;'
           : 'background: transparent; text-shadow: 0 0 6px #000, 0 2px 4px #000, 0 0 2px #000;') + ' }';
     }
@@ -189,7 +205,7 @@ const Player = (() => {
         const u = (/^https?:/i.test(s.DeliveryUrl) ? s.DeliveryUrl : Api.auth.server + s.DeliveryUrl).replace(/\/Stream\.(srt|subrip|ass|ssa)(\?|$)/i, '/Stream.vtt$2');
         const text = await (await fetch(u, { headers: { 'Authorization': Api.header(Api.auth.token) } })).text();
         clearTimeout(slow);
-        if (closed) return;
+        if (closed || o.sub !== s.Index) return;
         subUrl = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
         const t = document.createElement('track');
         t.kind = 'subtitles'; t.srclang = s.Language || 'und'; t.src = subUrl; t.default = true;
@@ -204,11 +220,21 @@ const Player = (() => {
     // another audio / subtitle track or quality: the same film again from where it is
     function restart(change) {
       Object.assign(o, change);
+      // Android: other subtitles without stopping the film (unless the server has to draw them into the picture)
+      if (IS_ANDROID && src && method !== 'Transcode' && 'sub' in change && Object.keys(change).length === 1) {
+        const s = (src.MediaStreams || []).find((x) => x.Index === o.sub);
+        if (!s || s.DeliveryMethod === 'External' || s.DeliveryMethod === 'Embed') {
+          dropSubs(); video._noSubs = null;
+          Native.setSubs(src, o.sub);
+          loadSubs();
+          report('progress');
+          return;
+        }
+      }
       const at = video.currentTime || pendingSeek || startSec;
       report('stop');
       clearInterval(reportTimer); reportTimer = 0;
-      $$('track', video).forEach((t) => t.remove());
-      if (subUrl) { URL.revokeObjectURL(subUrl); subUrl = null; }
+      dropSubs();
       pendingSeek = at; triedTranscode = false;
       el.classList.add('loading');
       video.pause(); video.removeAttribute('src'); video.load();
@@ -526,7 +552,7 @@ const Player = (() => {
     }
 
     video.addEventListener('loadedmetadata', () => {
-      if (pendingSeek && !(method === 'Transcode' && video.currentTime >= pendingSeek - 2)) video.currentTime = pendingSeek;
+      if (pendingSeek && !((method === 'Transcode' || IS_ANDROID) && video.currentTime >= pendingSeek - 2)) video.currentTime = pendingSeek;
     });
     video.addEventListener('playing', () => {
       el.classList.remove('loading'); pendingSeek = 0; ppIcon();
@@ -670,6 +696,7 @@ const Player = (() => {
         clearTimeout(bufTimer); clearTimeout(syncSeekTimer); clearTimeout(playAtTimer);
         clearInterval(reportTimer); clearTimeout(osdTimer); clearInterval(clockTimer); clearTimeout(skipTimer); clearTimeout(tpTimer);
         video.pause(); video.removeAttribute('src'); video.load();
+        if (IS_ANDROID) Native.close();
         if (subUrl) URL.revokeObjectURL(subUrl);
         screenSaver(true);
       }

@@ -2,7 +2,7 @@
 
 ## IvanaFin 1.0
 
-The first release of IvanaFin for Samsung and LG TVs.
+The first release of IvanaFin for Samsung, LG and Android TV / Fire TV.
 
 - Sign in with Quick Connect (approve a code from your phone), and switch between people under
   Settings > Who's watching.
@@ -19,3 +19,7 @@ page opened after the app starts. The artist page now counts albums, EPs, single
 
 Updated 12 December 2026 (still 1.0): no more short freeze when leaving a film with Back (Samsung), Now Playing
 opens quicker, and holding a direction key moves smoothly in Discover, Music and the cast rows.
+
+Android TV / Fire TV, 12 December 2026 (still 1.0): the same app now also runs on Android TV, Google TV and Fire TV,
+with Android's own video player behind it. It replaces the older, Wholphin-based IvanaFin for Android. Nothing changes
+on Samsung and LG.

@@ -177,6 +177,12 @@ const UI = (() => {
     // the remote's OK on a text box opens the TV's keyboard (Samsung does that itself - stopping the key
     // stopped the keyboard; the keyboard's Done comes back as 65376 = ok)
     if (document.activeElement && document.activeElement.tagName === 'INPUT' && e.keyCode === 13 && IS_TIZEN && !dialog) return;
+    // (Android: OK opens the keyboard; its Done / Go comes back as OK with the keyboard still open)
+    if (IS_ANDROID && document.activeElement && document.activeElement.tagName === 'INPUT' && e.keyCode === 13 && !dialog) {
+      const open = IvfAndroid.keyboardOpen();
+      IvfAndroid.keyboard(!open);
+      if (!open) { e.preventDefault(); return; }
+    }
     e.preventDefault();
     key(k, e);
   });

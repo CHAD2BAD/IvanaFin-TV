@@ -1,5 +1,5 @@
-// What differs between the TVs: Samsung (Tizen) and LG (webOS). Everything else is one app.
-// (IS_TIZEN / IS_WEBOS are in util.js)
+// What differs between the TVs: Samsung (Tizen), LG (webOS) and Android TV / Fire TV (its player: native.js).
+// Everything else is one app. (IS_TIZEN / IS_WEBOS / IS_ANDROID are in util.js)
 const Platform = (() => {
   const MOONLIGHT = IS_TIZEN ? 'MoonLightS.MoonlightWasm' : 'com.limelight.webos';
 
@@ -14,7 +14,8 @@ const Platform = (() => {
   // Back on Home: leave the app
   function exit() {
     if (IS_TIZEN) { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* */ } return; }
-    if (IS_WEBOS) { try { window.close(); } catch (e) { /* */ } }
+    if (IS_WEBOS) { try { window.close(); } catch (e) { /* */ } return; }
+    if (IS_ANDROID) IvfAndroid.exit();
   }
 
   // no screen saver while a film plays (LG keeps it off by itself while a video plays)
@@ -23,6 +24,7 @@ const Platform = (() => {
   // starting within that time: it is still off, nothing to do.
   let saverTimer = 0;
   function screenSaver(on) {
+    if (IS_ANDROID) IvfAndroid.keepAwake('video', !on);
     if (!IS_TIZEN) return;
     const set = () => {
       saverTimer = 0;
@@ -53,8 +55,9 @@ const Platform = (() => {
       } catch (e) { fail(); }
       return true;
     }
+    if (IS_ANDROID) { if (!IvfAndroid.moonlight()) fail(); return true; }
     return false;
   }
 
-  return { name: IS_TIZEN ? 'Samsung TV' : IS_WEBOS ? 'LG TV' : 'Browser', tv: IS_TIZEN || IS_WEBOS, registerKeys, exit, screenSaver, launchMoonlight };
+  return { name: IS_TIZEN ? 'Samsung TV' : IS_WEBOS ? 'LG TV' : IS_ANDROID ? JSON.parse(IvfAndroid.info()).name : 'Browser', tv: IS_TIZEN || IS_WEBOS || IS_ANDROID, registerKeys, exit, screenSaver, launchMoonlight };
 })();

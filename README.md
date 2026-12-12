@@ -1,24 +1,28 @@
-# IvanaFin for Samsung, LG and Jellyfin web
+# IvanaFin for Samsung, LG, Android TV / Fire TV and Jellyfin web
 
 <p align="center"><img src="cat.jpg" width="240" alt="Ivana"><br><sub>Ivana thanks you for downloading</sub></p>
 
-IvanaFin is a [Jellyfin](https://jellyfin.org) app for **Samsung** (Tizen) and **LG** (webOS) smart TVs, with
-its own look: a big-tile home screen, full-screen film and show pages, a music library in the style of a TV
+IvanaFin is a [Jellyfin](https://jellyfin.org) app for **Samsung** (Tizen) and **LG** (webOS) smart TVs and
+for **Android TV, Google TV and Fire TV**, with its own look: a big-tile home screen, full-screen film and show pages, a music library in the style of a TV
 music app, and extras for Star Wars films and shows. It works with **any Jellyfin server**, and nothing needs
 to be installed on the server.
 
 IvanaFin is written for TVs and talks to your Jellyfin server directly (no web page underneath), so it
 starts quickly and responds at once to the remote.
 
-There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)), and for Android
-TV / Fire TV as [IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Android).
+There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)).
+
+> **Coming from the old [IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Android)?** That app (1.0 - 1.2.1,
+> based on Wholphin) is no longer developed and won't offer this one by itself: install `IvanaFin.apk` from here over
+> it, then sign in again. From then on the app tells you about new versions.
 
 > **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
-> code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. If something doesn't work
+> code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. The Android app is the same code with Android's own
+> video player behind it; it is new, and was tested on a Fire TV Stick 4K Max and the Android TV emulator. If something doesn't work
 > on your TV, please [open an issue](../../issues).
 
 **Contents:** [What you get](#what-you-get) · [Install on Samsung](#install-on-samsung) ·
-[Install on LG](#install-on-lg) · [Discover needs Seerr](#discover-needs-seerr) ·
+[Install on LG](#install-on-lg) · [Install on Android TV / Fire TV](#install-on-android-tv--fire-tv) · [Discover needs Seerr](#discover-needs-seerr) ·
 [Jellyfin web](#jellyfin-web) · [Build it yourself](#build-it-yourself)
 
 ## What you get
@@ -37,6 +41,8 @@ TV / Fire TV as [IvanaFin for Android](https://github.com/CHAD2BAD/IvanaFin-Andr
 - **The player:** audio and subtitle tracks, video quality, playback speed, picture shape, skip previews
   (where your server makes trickplay pictures), skip intro / credits, the next episode, and subtitle size,
   look and position in **Settings**.
+- **On Android TV / Fire TV** the video player also plays DTS and TrueHD sound and Blu-ray `.m2ts` files directly, shows
+  Blu-ray picture subtitles, and reads text subtitles straight from the film, so they appear at once.
 - **Music:** home, albums, artists, playlists, search and a Now Playing screen; music keeps playing while you
   browse.
 - **Star Wars extras** for the official films and shows (matched by their TMDB id): Featured Planets,
@@ -90,6 +96,20 @@ Or from the command line, with LG's CLI (`npm install -g @webos-tools/cli`):
 IvanaFin installs next to the official Jellyfin app (it has its own app id). To update it, install a newer
 `IvanaFin.ipk` the same way.
 
+## Install on Android TV / Fire TV
+
+1. On the TV, install **Downloader** (by AFTVnews) from its app store and allow it to install apps:
+   - Fire TV: *Settings > My Fire TV > About*, press OK on the device name 7 times, then *Developer options >
+     Install unknown apps* > turn on **Downloader**.
+   - Google TV / Android TV: *Settings > System > About*, press OK on *Android TV OS build* 7 times, then *Settings >
+     Apps > Security & restrictions > Unknown sources* > turn on **Downloader**.
+2. Open Downloader and type `chad2bad.github.io/IvanaFin-Android/fire` - it downloads `IvanaFin.apk` from
+   [Releases](../../releases).
+3. Choose **Install**, open IvanaFin and sign in to your Jellyfin server.
+
+The same file is for every device (Android 7 or newer). IvanaFin looks here for new versions and says when there is
+one; install it under **Settings > Updates** (the first time, the TV asks to allow IvanaFin to install apps).
+
 ## Discover needs Seerr
 
 Everything else works with a plain Jellyfin server, but **Discover only works if your server has
@@ -121,7 +141,7 @@ To turn it on:
    - **Services:** pick the default Radarr and Sonarr server, with a root folder and quality profile that
      really exist there (a wrong root folder makes every request fail).
 3. Install the [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) plugin on your
-   Jellyfin server and enter your Seerr address and API key in its settings (Samsung, LG and web use it).
+   Jellyfin server and enter your Seerr address and API key in its settings (the TV apps and web use it).
 4. **Cancel button (recommended):** run the small [IvanaFin Seerr helper](seerr-helper) with Docker
    on the same machine as Jellyfin. It gives Discover a real **Cancel**: the request is removed in Seerr
    *and* the download is stopped in Radarr / Sonarr. Without it, the Cancel button isn't shown. (On Jellyfin
@@ -190,12 +210,18 @@ Updates arrive by themselves within about 12 hours of a new version here (that's
 
 ## Build it yourself
 
+The Android app needs JDK 21, the Android SDK, and a GitHub token for its FFmpeg decoder: see
+[wholphin-extensions](https://github.com/damontecres/wholphin-extensions#pre-built-binaries) for the two lines to put in
+`~/.gradle/gradle.properties`. An app you build yourself is signed with your own key, so it can't be installed over a
+released one.
+
 Windows PowerShell. The LG app also needs [Node.js](https://nodejs.org) and LG's CLI
 (`npm install -g @webos-tools/cli`).
 
 ```
 powershell -ExecutionPolicy Bypass -File build.ps1 -Unsigned     # Samsung: IvanaFin.wgt (unsigned)
 powershell -ExecutionPolicy Bypass -File build.ps1 -Only lg      # LG: IvanaFin.ipk
+powershell -ExecutionPolicy Bypass -File build.ps1 -Only android -Public   # Android: IvanaFin.apk
 powershell -ExecutionPolicy Bypass -File web\build.ps1           # Jellyfin web: web\ivanafin.js
 ```
 
@@ -214,6 +240,9 @@ hold each TV's app details and icons. The Jellyfin web version is `web\` with th
 
 - The TV apps are IvanaFin's own code. They use [Roboto](https://fonts.google.com/specimen/Roboto) and
   [Material Icons](https://fonts.google.com/icons) by Google (Apache License 2.0), included in the app.
+- The Android app plays video with [AndroidX Media3 / ExoPlayer](https://github.com/androidx/media) (Apache License 2.0)
+  and [FFmpeg](https://ffmpeg.org), through the ready-made decoder from
+  [wholphin-extensions](https://github.com/damontecres/wholphin-extensions) by damontecres (GPL-2.0).
 - The **Jellyfin web** version runs inside Jellyfin's web client (GPL-2.0) and loads the **ElegantFin** theme
   by lscambo13 from its CDN - see its own licence.
 - The Jellyfin web version's artist pages use [Deezer](https://www.deezer.com)'s public API (the artist's name is

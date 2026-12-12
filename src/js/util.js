@@ -2,6 +2,7 @@
 // Small helpers shared by every screen.
 const IS_TIZEN = typeof window.tizen !== 'undefined';
 const IS_WEBOS = !IS_TIZEN && (typeof window.PalmSystem !== 'undefined' || typeof window.webOSSystem !== 'undefined');
+const IS_ANDROID = !IS_TIZEN && !IS_WEBOS && typeof window.IvfAndroid !== 'undefined'; // (Fire TV / Android TV: native.js)
 const APP_VERSION = '0.1.0';
 
 function $(sel, el) { return (el || document).querySelector(sel); }

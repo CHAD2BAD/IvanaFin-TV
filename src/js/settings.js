@@ -103,6 +103,7 @@ function SettingsScreen() {
       row('subsize', 'Size', pick(SET_SUB_SIZE, IvfPrefs.get('subSize', 1))) +
       row('sublook', 'Look', pick(SET_SUB_LOOK, IvfPrefs.get('subLook', 'shadow'))) +
       row('subpos', 'Position', pick(SET_SUB_POS, IvfPrefs.get('subPos', 'bottom'))) +
+      (IS_ANDROID && Native.Update.on ? '<h3>App</h3>' + row('update', 'Updates', Native.Update.text()) : '') +
       '<h3>About</h3><div class="about">IvanaFin ' + esc(APP_VERSION) + '<br>' + esc(Api.auth.server || '') + '</div>';
     place($('[data-act="' + at + '"]', body) || $('.srow', body));
   }
@@ -128,6 +129,15 @@ function SettingsScreen() {
     try {
       if (act === 'users') return UI.push(UsersScreen());
       if (act === 'qc') return UI.push(ApproveScreen());
+      if (act === 'update') {
+        const U = Native.Update;
+        if (U.state === 'checking' || U.state === 'loading') return;
+        U.changed = () => { if (!closed && conf) draw(); };
+        if (U.state !== 'new') U.check(); //
+        else if (await UI.choose('IvanaFin ' + U.version, [{ label: 'Download and install', value: 1 }, { label: 'Not now', value: 0 }])) U.install();
+        if (!closed) draw();
+        return;
+      }
       if (LOCAL[act]) {
         const [t, list, k, d] = LOCAL[act], v = await chooseFrom(t, list, IvfPrefs.get(k, d));
         if (v !== undefined) { IvfPrefs.set(k, v); draw(); }
