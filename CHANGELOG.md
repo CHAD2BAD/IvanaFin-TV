@@ -23,3 +23,7 @@ opens quicker, and holding a direction key moves smoothly in Discover, Music and
 Android TV / Fire TV, 12 December 2026 (still 1.0): the same app now also runs on Android TV, Google TV and Fire TV,
 with Android's own video player behind it. It replaces the older, Wholphin-based IvanaFin for Android. Nothing changes
 on Samsung and LG.
+
+Home tiles, 12 December 2026 (still 1.0, all TVs): Games is now the fourth tile for new users, instead of a library named
+"Other" (that one can still be shown under Settings > Library tiles). Servers with only mixed libraries show all of them;
+Home used to be empty there.

@@ -3,10 +3,11 @@
 // Drawn at once from the last start's tiles (saved), then brought up to date from the server.
 // Each tile shows a random picture from its library; the next one is fetched while Home is shown and
 // swapped in while Home is out of sight, so tiles change between visits without loading in view.
-// Which tiles, in which order - the same rules and server settings as IvanaFin OG (home-grid.js), so the two
-// always match: the user's library order (OrderedViews) and hidden libraries (MyMediaExcludes); never
-// changed (a new user): the biggest Movies, Shows and Music library + a mixed one named "Other". Playlists
-// and Live TV are never tiles. Games: display preferences CustomPrefs ivfGames = "1". Changed in Settings.
+// Which tiles, in which order - the same server settings as IvanaFin OG (home-grid.js): the user's library order
+// (OrderedViews) and hidden libraries (MyMediaExcludes). Playlists and Live TV are never tiles. Games: display
+// preferences CustomPrefs ivfGames = "1" / "0". Changed in Settings.
+// Never changed (a new user): the biggest Movies, Shows and Music library + Games; with none of those three kinds
+// every library + Games, or Home would be empty. (OG differs here: a library named "Other" and no Games.)
 const HomeCfg = {
   dirty: false, // Settings changed the tiles: Home reads them again when it is shown
   async load() {
@@ -15,7 +16,8 @@ const HomeCfg = {
     const all = (r.Items || []).filter((v) => v.CollectionType !== 'playlists' && v.CollectionType !== 'livetv');
     const changed = (conf.OrderedViews || []).length > 0 || excl.length > 0;
     const shown = changed ? all.filter((v) => excl.indexOf(v.Id) < 0) : await HomeCfg.defaultPicks(all);
-    return { all, shown, changed, conf, prefs, games: !!(prefs && prefs.CustomPrefs && prefs.CustomPrefs.ivfGames === '1') };
+    const g = ((prefs || {}).CustomPrefs || {}).ivfGames;
+    return { all, shown, changed, conf, prefs, games: g === '1' || (!!prefs && g == null && !changed) };
   },
   async defaultPicks(views) {
     const biggest = async (type) => {
@@ -24,8 +26,8 @@ const HomeCfg = {
       const n = await Promise.all(c.map((v) => Api.items({ ParentId: v.Id, Recursive: true, Limit: 0, EnableTotalRecordCount: true }).then((x) => x.TotalRecordCount || 0, () => 0)));
       return c[n.indexOf(Math.max.apply(null, n))];
     };
-    const other = views.find((v) => !v.CollectionType && (v.Name || '').trim().toLowerCase() === 'other');
-    return (await Promise.all([biggest('movies'), biggest('tvshows'), biggest('music')])).concat([other]).filter(Boolean);
+    const picks = (await Promise.all([biggest('movies'), biggest('tvshows'), biggest('music')])).filter(Boolean);
+    return picks.length ? picks : views;
   }
 };
 const GAMES_ART = ['1808500/library_hero.jpg', '2379780/library_hero.jpg', '1086940/library_hero.jpg',

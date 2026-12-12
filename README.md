@@ -18,18 +18,19 @@ There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#je
 > on your TV, please [open an issue](../../issues).
 
 **Contents:** [What you get](#what-you-get) · [Install on Samsung](#install-on-samsung) ·
-[Install on LG](#install-on-lg) · [Install on Android TV / Fire TV](#install-on-android-tv--fire-tv) · [Discover needs Seerr](#discover-needs-seerr) ·
+[Install on LG](#install-on-lg) · [Install on Android TV / Fire TV](#install-on-android-tv--fire-tv) · [Games needs Moonlight](#games-needs-moonlight) ·
+[Discover needs Seerr](#discover-needs-seerr) ·
 [Jellyfin web](#jellyfin-web) · [Build it yourself](#build-it-yourself)
 
 ## What you get
 
-<p align="center"><img src="images/home.jpg" width="720" alt="IvanaFin home screen: Search, Discover, SyncPlay and Settings above four big tiles - Movies, TV, Songs and Other"><br><sub>The home screen</sub></p>
+<p align="center"><img src="images/home.jpg" width="720" alt="IvanaFin home screen: Search, Discover, SyncPlay and Settings above four big tiles - Movies, TV, Songs and Games"><br><sub>The home screen</sub></p>
 
 - **Sign in with Quick Connect:** type your server's address, then approve the code from Jellyfin on your
   phone or computer (*profile > Quick Connect*). Quick Connect must be switched on in *Dashboard > General*.
   More people can be added under **Settings > Who's watching**.
 - **Home:** big tiles for your libraries, each showing a picture from that library. The first time, IvanaFin
-  shows your biggest Movies, Shows and Music library, plus a library named **Other** if you have one. Choose
+  shows your biggest Movies, Shows and Music library, and **Games**. Choose
   the tiles under **Settings > Library tiles** (or Jellyfin's *Settings > Home*: the library order and the
   *Display in My Media* ticks) - this is saved on your server, so it is the same on every TV.
 - **Film and show pages** in full screen, with seasons and episodes, cast (and each actor's page), chapters and
@@ -41,6 +42,9 @@ There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#je
   Blu-ray picture subtitles, and reads text subtitles straight from the film, so they appear at once.
 - **Music:** home, albums, artists, playlists, search and a Now Playing screen; music keeps playing while you
   browse.
+- **Games:** plays the games on your PC on the TV, through the free Moonlight app - **needs Moonlight and Sunshine set
+  up first** (see [Games needs Moonlight](#games-needs-moonlight)). Don't want it? Switch it off under **Settings >
+  Games tile**.
 - **Star Wars extras** for the official films and shows (matched by their TMDB id): Featured Planets,
   Characters and Starships rows with a card for each, the in-universe year, the opening crawl and
   "In Story Order".
@@ -105,6 +109,43 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
 
 The same file is for every device (Android 7 or newer). IvanaFin looks here for new versions and says when there is
 one; install it under **Settings > Updates** (the first time, the TV asks to allow IvanaFin to install apps).
+
+## Games needs Moonlight
+
+The **Games** tile opens [Moonlight](https://moonlight-stream.org), a free app that shows your PC's games on the TV. The
+games run on the PC, so you need two things: **Sunshine** on the PC, and **Moonlight** on the TV. IvanaFin doesn't include
+either of them.
+
+**1. On your gaming PC: Sunshine**
+
+1. Download and install [Sunshine](https://github.com/SunshineStream/Sunshine/releases/latest) (on Windows:
+   `Sunshine-Windows-AMD64-installer.msi`).
+2. On that PC, open `https://localhost:47990` in a browser. The browser warns about the certificate: that is expected here,
+   continue. Choose a username and password.
+3. Your desktop is there to stream straight away. Add games under **Applications**.
+
+Sunshine's [own guide](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html) has the details,
+also for Linux and macOS.
+
+**2. On the TV: Moonlight**
+
+| TV | How to install Moonlight |
+|---|---|
+| **Fire TV** | From the [Amazon Appstore](https://www.amazon.com/gp/product/B00JK4MFN2): search for *Moonlight Game Streaming*. |
+| **Android TV / Google TV** | From [Google Play](https://play.google.com/store/apps/details?id=com.limelight): search for *Moonlight Game Streaming*. |
+| **Samsung** (2020 or newer, Tizen 5.5+) | Download `Moonlight.wgt` from [Moonlight Tizen](https://github.com/brightcraft/moonlight-tizen/releases/latest) and install it with Apps2Samsung, the same way as IvanaFin ([Install on Samsung](#install-on-samsung)). |
+| **LG** | Download the file ending in `_arm.ipk` from [Moonlight TV](https://github.com/mariotaku/moonlight-tv/releases/latest) and install it with webOS Dev Manager, the same way as IvanaFin ([Install on LG](#install-on-lg)). |
+
+Use these versions: the Games tile looks for exactly these apps.
+
+**3. Connect the two**
+
+1. Have the PC and the TV on the same home network, and open Moonlight on the TV (or press the Games tile).
+2. Choose your PC. Moonlight shows a PIN: on the PC, enter it in Sunshine's page under **PIN**.
+3. Connect a game controller to the TV, and pick a game.
+
+From then on, the Games tile takes you to Moonlight. If it says *Games needs the Moonlight app on this TV*, Moonlight isn't
+installed there yet. A network cable to the PC (and the TV, if you can) makes the picture much steadier than Wi-Fi.
 
 ## Discover needs Seerr
 
@@ -244,6 +285,8 @@ hold each TV's app details and icons. The Jellyfin web version is `web\` with th
 - The Jellyfin web version's artist pages use [Deezer](https://www.deezer.com)'s public API (the artist's name is
   sent to it when the page opens); IvanaFin is not affiliated with Deezer.
 - **JavaScript Injector** and **Jellyfin Enhanced** plugins by n00bcodr.
+- **Moonlight** and **Sunshine** are separate projects by their own authors; IvanaFin only opens Moonlight. The Games tile's
+  pictures are loaded from Steam and belong to the games' owners.
 - **Star Wars facts** shown in the Planets / Characters / Starships rows are summarised from
   [Wookieepedia](https://starwars.fandom.com) (text under CC BY-SA 3.0). The pictures are copies from
   Wookieepedia kept in [extras/star-wars](extras/star-wars);

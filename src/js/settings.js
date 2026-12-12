@@ -201,7 +201,7 @@ function TilesScreen(changed) {
   el.className = 'screen set';
   el.innerHTML = '<div class="list"><h1>Library tiles</h1><p class="note">The libraries shown on Home, in this order. OK on one to show or hide it, or move it.</p><div class="body"><p class="note">Loading…</p></div></div>';
   const list = $('.list', el), body = $('.body', el), place = setList(el, list);
-  let views = [], hidden = {}, closed = false;
+  let views = [], hidden = {}, closed = false, keepGames = false;
   function draw(at) {
     body.innerHTML = views.map((v, i) => '<button class="srow" data-i="' + i + '">' + icon(hidden[v.Id] ? 'check_box_outline_blank' : 'check_box') +
       '<span class="sl">' + esc(v.Name) + '</span><span class="sv">' + (hidden[v.Id] ? 'Hidden' : 'On Home') + '</span></button>').join('');
@@ -212,12 +212,20 @@ function TilesScreen(changed) {
     const ids = views.map((v) => v.Id);
     c.OrderedViews = ids.concat((c.OrderedViews || []).filter((id) => ids.indexOf(id) < 0));
     c.MyMediaExcludes = ids.filter((id) => hidden[id]);
+    if (keepGames) {
+      const p = await Api.displayPrefs();
+      p.CustomPrefs = Object.assign({}, p.CustomPrefs, { ivfGames: '1' });
+      await Api.saveDisplayPrefs(p);
+      keepGames = false;
+    }
     await Api.saveConfig(c);
     changed();
   }
   HomeCfg.load().then((cfg) => {
     if (closed) return;
     // (never changed: the tiles were Home's own picks - the rest start hidden, so Home looks the same)
+    // (and Games was there only as a new user's tile: saved with the first change, so it stays)
+    keepGames = cfg.games && !cfg.changed;
     const shownIds = cfg.shown.map((v) => v.Id);
     views = cfg.shown.concat(cfg.all.filter((v) => shownIds.indexOf(v.Id) < 0));
     views.forEach((v) => { if (shownIds.indexOf(v.Id) < 0) hidden[v.Id] = true; });
