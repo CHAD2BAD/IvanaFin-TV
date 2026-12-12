@@ -11,7 +11,7 @@ function NowPlayingScreen() {
   const el = document.createElement('div');
   el.className = 'screen mu np';
   function b(act, ic, cls) { return '<button class="fx ic' + (cls ? ' ' + cls : '') + '" data-np="' + act + '">' + icon(ic) + '</button>'; }
-  el.innerHTML = '<div class="npbg"><div class="tiny"></div><div class="bl b1"></div><div class="bl b2"></div></div><div class="nps"><div class="npin">' +
+  el.innerHTML = '<div class="npbg"><div class="tiny"></div><canvas class="bl b1" width="128" height="128"></canvas><canvas class="bl b2" width="128" height="128"></canvas></div><div class="nps"><div class="npin">' +
     '<div class="npt"><span class="lg">' + icon('album') + '</span><div><div class="k"></div><div class="al"></div></div></div>' +
     '<div class="npli"><div class="lli"></div></div>' +
     '<div class="npm"><span class="c"></span><div class="tx"><div class="n"></div><button class="fx a" data-np="artist"></button></div></div>' +
@@ -26,6 +26,17 @@ function NowPlayingScreen() {
   let unsub = null, shownId = null, artistId = null, ty = 0, lastKey = Date.now(), ssTimer = 0, scrub = null, scrubT = 0;
   let lyr = { id: null, lines: [], synced: false, cur: -2 };
   el.classList.toggle('lyi', npLyricsOn);
+
+  // a soft round glow behind the page: painted small (128: by the processor, no first-time graphics set-up), the TV stretches it (as a CSS gradient each one was
+  // drawn 1600 px wide as the page opened, again when the cover's colours came: ~0.1 s, 2026-12-12)
+  function glow(c, colour) {
+    if (c.colour === colour) return;
+    c.colour = colour;
+    const x = c.getContext('2d'), r = c.width / 2, g = x.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'copy'; x.fillStyle = colour; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  }
 
   // ---- the song ----
   function track() {
@@ -46,7 +57,8 @@ function NowPlayingScreen() {
     $('.npm .c', el).style.backgroundImage = $('.npss .c', el).style.backgroundImage = c;
     $('.tiny', el).style.backgroundImage = 'url("' + Api.img(t.AlbumId, 'Primary', { maxWidth: 64 }) + '")';
     MuPal.get(muTint(t.AlbumId)).then((p) => {
-      el.style.setProperty('--npa', p.acc); el.style.setProperty('--npw2', p.wash); el.style.setProperty('--npe', p.edge);
+      glow($('.b1', el), p.acc); glow($('.b2', el), p.wash);
+      el.style.setProperty('--npe', p.edge);
       el.style.setProperty('--ma', p.acc); el.style.setProperty('--ma-ink', p.ink);
     });
     const aid = (t.ArtistItems && t.ArtistItems[0] && t.ArtistItems[0].Id) || (t.AlbumArtists && t.AlbumArtists[0] && t.AlbumArtists[0].Id);

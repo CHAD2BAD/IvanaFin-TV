@@ -161,7 +161,7 @@ function DiscoverScreen(ahead) {
   el.className = 'screen dsc' + (ahead ? ' pre hid' : ''); // (built ahead, hidden - see DscPre)
   el.innerHTML = '<div class="bd"><div></div></div><div class="tabs">' + DSC_TABS.map((t, i) => '<button class="tab" data-tab="' + i + '">' + esc(t) + '</button>').join('') + '</div><div class="body"></div>';
   const tabs = $$('.tab', el), body = $('.body', el), bd = $('.bd', el), items = [], cache = {};
-  let tab = 0, heroFor = null, heroTimer = 0, closed = false, laterCancel = null, unhideCancel = null;
+  let tab = 0, heroFor = null, heroTimer = 0, lastPick = 0, closed = false, laterCancel = null, unhideCancel = null;
 
   // ---- the Discover tab ----
   function buildDiscover() {
@@ -364,7 +364,11 @@ function DiscoverScreen(ahead) {
     const c = cache[tab];
     if (c && c._place) c._place(card);
     const it = items[+card.dataset.i];
-    if (tab === 0 && it) { clearTimeout(heroTimer); heroTimer = setTimeout(() => showHero(it), 90); }
+    // the hero follows the card - but not while a key is held (each hero change cost the TV a full redraw +
+    // a big canvas upload: holding Right ran ~36 fps, 2026-12-11): then once the keys stop
+    const now = Date.now(), held = now - lastPick < 300;
+    lastPick = now;
+    if (tab === 0 && it) { clearTimeout(heroTimer); heroTimer = setTimeout(() => showHero(it), held ? 350 : 90); }
     // the titles either side: their ratings ready before you get there
     let n = card, p = card;
     for (let k = 0; k < 3; k++) {

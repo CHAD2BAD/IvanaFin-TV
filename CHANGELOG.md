@@ -16,3 +16,6 @@ The first release of IvanaFin for Samsung and LG TVs.
 Updated 11 December 2026 (still 1.0): pages open faster and move more smoothly on the TV - show, film and
 Discover title pages, Search results, Music library / album / artist pages, Star Wars cards, and the first
 page opened after the app starts. The artist page now counts albums, EPs, singles and mixtapes separately.
+
+Updated 12 December 2026 (still 1.0): no more short freeze when leaving a film with Back (Samsung), Now Playing
+opens quicker, and holding a direction key moves smoothly in Discover, Music and the cast rows.

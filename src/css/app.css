@@ -117,7 +117,9 @@ button { font: inherit; color: inherit; }
 .film .strip , .show .strip { display: flex; gap: calc(var(--dp) * 16); padding: calc(var(--dp) * 16) calc(var(--dp) * 40) calc(var(--dp) * 8); will-change: transform; transition: transform .18s ease-out; }
 .film .item , .show .item { flex: none; display: flex; flex-direction: column; align-items: center; border: 0; padding: 0; background: none; outline: none; cursor: pointer; }
 .film .person , .show .person { width: calc(var(--dp) * 108); }
-.film .face , .show .face { position: relative; width: 100%; padding-top: 100%; border-radius: 50%; background: #1c1c1c center / cover no-repeat; box-shadow: 0 0 0 calc(var(--dp) * 1.5) transparent; transition: transform .12s; }
+/* (cast faces: no grow animation - animated, held Right/Left along a cast row ran ~42 fps on the S90D, without ~54;
+   A/B 2026-12-11) */
+.film .face , .show .face { position: relative; width: 100%; padding-top: 100%; border-radius: 50%; background: #1c1c1c center / cover no-repeat; box-shadow: 0 0 0 calc(var(--dp) * 1.5) transparent; }
 .film .face i , .show .face i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: calc(var(--dp) * 30); font-weight: 600; opacity: .6; }
 .film .person:focus .face , .show .person:focus .face { box-shadow: 0 0 0 calc(var(--dp) * 2) #fff; transform: scale(1.1); }
 .film .nm , .show .nm { width: 100%; margin-top: calc(var(--dp) * 6); font-size: calc(var(--dp) * 14); font-weight: 600; line-height: calc(var(--dp) * 18); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -380,9 +382,8 @@ button { font: inherit; color: inherit; }
 .np .npbg { position: absolute; inset: 0; overflow: hidden; background: var(--npe, #1a1a1a); transition: background-color .9s; }
 .np .npbg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.55)); }
 .np .npbg .tiny { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; background: center / cover no-repeat; opacity: .8; will-change: transform; animation: npDrift 90s linear infinite; }
-.np .npbg .bl { position: absolute; left: 0; top: 0; width: 84vw; height: 84vw; margin: -42vw 0 0 -42vw; border-radius: 50%; opacity: .38; will-change: transform; animation: npB1 90s linear infinite;
-  background: radial-gradient(closest-side, var(--c, #fa586a), transparent); }
-.np .npbg .bl.b1 { --c: var(--npa, #fa586a); } .np .npbg .bl.b2 { animation-name: npB2; --c: var(--npw2, #555); }
+.np .npbg .bl { position: absolute; left: 0; top: 0; width: 84vw; height: 84vw; margin: -42vw 0 0 -42vw; opacity: .38; will-change: transform; animation: npB1 90s linear infinite; }
+.np .npbg .bl.b2 { animation-name: npB2; }
 @keyframes npDrift { 0% { transform: scale(1) rotate(0); } 25% { transform: scale(1.07) rotate(6deg) translate(3%, 2%); } 50% { transform: scale(1.03) rotate(0) translate(0, 4%); } 75% { transform: scale(1.07) rotate(-6deg) translate(-3%, 2%); } 100% { transform: scale(1) rotate(0); } }
 @keyframes npB1 { 0% { transform: translate(20vw, 25vh); } 33% { transform: translate(80vw, 40vh); } 66% { transform: translate(45vw, 85vh); } 100% { transform: translate(20vw, 25vh); } }
 @keyframes npB2 { 0% { transform: translate(85vw, 75vh); } 33% { transform: translate(25vw, 80vh); } 66% { transform: translate(70vw, 15vh); } 100% { transform: translate(85vw, 75vh); } }
@@ -559,7 +560,9 @@ button { font: inherit; color: inherit; }
 .dsc .strip { position: relative; display: flex; align-items: flex-start; gap: calc(var(--dp) * 16); padding: calc(var(--dp) * 6) calc(var(--dp) * 40) calc(var(--dp) * 4); will-change: transform; transition: transform .18s ease-out; }
 .dsc .dcard { flex: none; width: calc(var(--dp) * 115); display: flex; flex-direction: column; align-items: stretch; background: none; border: 0; padding: 0; color: #d1d5db; text-align: center; outline: none; }
 .dsc .poster { position: relative; width: 100%; padding-top: 150%; border-radius: calc(var(--dp) * 4); background: #151515 center / cover no-repeat; background-clip: padding-box;
-  border: calc(var(--dp) * 1.5) solid transparent; transition: transform .12s, border-color .12s; }
+  border: calc(var(--dp) * 1.5) solid transparent; }
+/* (no grow / border animation here: Discover's posters redrawn while animating made held keys run ~45 fps with
+   0.17 s stalls on the S90D; without, ~53 fps / 0.1 s - A/B 2026-12-11) */
 .dsc .dcard:focus .poster { border-color: #fff; transform: scale(1.06); }
 .dsc .name { margin-top: calc(var(--dp) * 5); font-size: calc(var(--dp) * 13); font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dsc .year { font-size: calc(var(--dp) * 11.5); opacity: .85; margin-top: calc(var(--dp) * 1); }

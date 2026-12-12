@@ -584,7 +584,7 @@ function MusicScreen(view, ahead) {
   if (view && view.id) Music.setLibrary(view.id);
   const s = muScreen('mhome'), { el, pg, nav } = s;
   if (ahead) el.classList.add('pre', 'hid'); // (built ahead, hidden - see MuPre)
-  let data = null, heroKey = null, heroTimer = 0, pre = 0, rest = '', restTimer = 0, restCancel = null;
+  let data = null, heroKey = null, heroTimer = 0, lastFocus = 0, pre = 0, rest = '', restTimer = 0, restCancel = null;
   const heroes = {};
   pg.innerHTML = muTop() + '<div class="loading">' + icon('music_note') + '</div>';
   nav.collect();
@@ -663,7 +663,11 @@ function MusicScreen(view, ahead) {
     const c = e.target.closest && e.target.closest('[data-k]');
     clearTimeout(heroTimer); clearTimeout(pre);
     if (!c) return;
-    heroTimer = setTimeout(() => showHero(c.dataset.k), 120);
+    // (while a key is held: once it stops - each change fades the whole page's colour = a full redraw every frame;
+    // holding Right ran ~50 fps with 0.08-0.1 s stalls, 2026-12-11)
+    const now = Date.now(), held = now - lastFocus < 300;
+    lastFocus = now;
+    heroTimer = setTimeout(() => showHero(c.dataset.k), held ? 350 : 120);
     if (c.dataset.k.startsWith('album:')) pre = setTimeout(() => Music.album(c.dataset.k.slice(6)).catch(() => {}), 300);
   });
   function load() {

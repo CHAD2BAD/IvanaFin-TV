@@ -18,12 +18,21 @@ const Platform = (() => {
   }
 
   // no screen saver while a film plays (LG keeps it off by itself while a video plays)
+  // Back on only 2 s later: straight after a film closes the call waits for the TV to finish stopping the
+  // video, and the whole app with it (0.36-0.46 s frozen on Back, S90D 2026-12-12). The next film / episode
+  // starting within that time: it is still off, nothing to do.
+  let saverTimer = 0;
   function screenSaver(on) {
     if (!IS_TIZEN) return;
-    try {
-      const S = webapis.appcommon.AppCommonScreenSaverState;
-      webapis.appcommon.setScreenSaver(on ? S.SCREEN_SAVER_ON : S.SCREEN_SAVER_OFF);
-    } catch (e) { /* not on this TV */ }
+    const set = () => {
+      saverTimer = 0;
+      try {
+        const S = webapis.appcommon.AppCommonScreenSaverState;
+        webapis.appcommon.setScreenSaver(on ? S.SCREEN_SAVER_ON : S.SCREEN_SAVER_OFF);
+      } catch (e) { /* not on this TV */ }
+    };
+    if (saverTimer) { clearTimeout(saverTimer); saverTimer = 0; if (!on) return; }
+    if (on) saverTimer = setTimeout(set, 2000); else set();
   }
 
   // Games tile: open the Moonlight app; fail() when it isn't installed
