@@ -1764,7 +1764,7 @@ window.IvfWebLoaded = true;
       return;
     }
     if (typeof tizen === 'undefined' || !tizen.application) {
-      gamesMessage('Games play on the TVs - open Games on the Fire TV or Samsung');
+      gamesMessage('Games play on the TV - open Games in IvanaFin on your TV');
       return;
     }
     // Opened as an app-control request, Moonlight (launch_mode "caller") runs as IvanaFin's sub-app,
@@ -1833,10 +1833,10 @@ window.IvfWebLoaded = true;
   // - The web's own library cards already follow Jellyfin's Settings > Home: library order (OrderedViews)
   //   and the "Display in My Media" ticks (MyMediaExcludes). Saved on the server per user, so the web and
   //   the Samsung always match. Once a user has changed either, the tiles follow them.
-  // - Never changed (a new friend): like Android's first sign-in - the biggest Movies, Shows and Music
-  //   library, plus a mixed library named "Other".
+  // - Never changed (a new friend): the same as the TV app (ivanafin src/js/home.js) - the biggest Movies, Shows
+  //   and Music library + Games; with none of those three kinds every library + Games.
   // - Playlists (a library Jellyfin adds once anyone makes a playlist) is never a tile.
-  // - Games: only when the user's display preferences say so (CustomPrefs ivfGames = "1").
+  // - Games: the user's display preferences (CustomPrefs ivfGames = "1" / "0"); not set = only for the never changed.
   var homeCfg = null, homeCfgFor = '', homeCfgBusy = false;
   function homeCfgKey() { return (ApiClient.serverId ? ApiClient.serverId() : '') + '|' + ApiClient.getCurrentUserId(); }
   function defaultPicks(views, userId) {
@@ -1852,9 +1852,10 @@ window.IvfWebLoaded = true;
         return c[best].Id;
       });
     }
-    var other = views.filter(function (v) { return !v.CollectionType && (v.Name || '').trim().toLowerCase() === 'other'; })[0];
     return Promise.all([biggest('movies'), biggest('tvshows'), biggest('music')]).then(function (ids) {
-      return ids.concat([other ? other.Id : null]).filter(Boolean);
+      ids = ids.filter(Boolean);
+      if (ids.length) return ids;
+      return views.filter(function (v) { return v.CollectionType !== 'playlists' && v.CollectionType !== 'livetv'; }).map(function (v) { return v.Id; });
     });
   }
   function loadHomeCfg() {
@@ -1873,7 +1874,8 @@ window.IvfWebLoaded = true;
       var types = {};
       views.forEach(function (v) { types[v.Id] = v.CollectionType || ''; });
       var changed = (conf.OrderedViews || []).length > 0 || (conf.MyMediaExcludes || []).length > 0;
-      var games = !!(r[2] && r[2].CustomPrefs && r[2].CustomPrefs.ivfGames === '1');
+      var g = ((r[2] || {}).CustomPrefs || {}).ivfGames;
+      var games = g === '1' || (!!r[2] && g == null && !changed);
       return (changed ? Promise.resolve(null) : defaultPicks(views, userId)).then(function (picks) {
         homeCfg = { types: types, picks: picks, games: games };
         homeCfgFor = key;
@@ -5195,7 +5197,7 @@ window.IvfWebLoaded = true;
     return n <= 3 ? 'single' : n <= 6 ? 'ep' : null;
   }
   var dzTypes = {}, dzArtists = {}, dzSeq = 0;
-  function dzNorm(s) { return String(s || '').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/[^0-9a-zÀ-￿]/g, ''); }
+  function dzNorm(s) { return String(s || '').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/[^0-9a-z\u00c0-\uffff]/g, ''); }
   var EP_SUFFIX = /\s*-?\s*\b(EP|Single)$/i;
   function dzRelKey(t) { return dzNorm(String(t || '').replace(EP_SUFFIX, '')); }
   function dzGet(path) {

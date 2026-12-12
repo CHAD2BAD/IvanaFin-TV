@@ -26,4 +26,4 @@ on Samsung and LG.
 
 Home tiles, 12 December 2026 (still 1.0, all TVs): Games is now the fourth tile for new users, instead of a library named
 "Other" (that one can still be shown under Settings > Library tiles). Servers with only mixed libraries show all of them;
-Home used to be empty there.
+Home used to be empty there. The Jellyfin web version now picks its tiles the same way.

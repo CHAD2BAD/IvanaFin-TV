@@ -17,37 +17,10 @@ There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#je
 > video player behind it; it is new, and was tested on a Fire TV Stick 4K Max and the Android TV emulator. If something doesn't work
 > on your TV, please [open an issue](../../issues).
 
-**Contents:** [Discover](#discover-find-it-request-it-watch-it) · [What you get](#what-you-get) · [Install on Samsung](#install-on-samsung) ·
+**Contents:** [What you get](#what-you-get) · [Install on Samsung](#install-on-samsung) ·
 [Install on LG](#install-on-lg) · [Install on Android TV / Fire TV](#install-on-android-tv--fire-tv) · [Games needs Moonlight](#games-needs-moonlight) ·
-[Discover needs Seerr](#discover-needs-seerr) ·
+[Discover](#discover-find-it-request-it-watch-it) ·
 [Jellyfin web](#jellyfin-web) · [Build it yourself](#build-it-yourself)
-
-## Discover: find it, request it, watch it
-
-<p align="center"><img src="images/discover.jpg" width="860" alt="IvanaFin's Discover screen: Dune: Part Three across the top with its ratings and story, and a row of trending posters below"><br><sub>Discover - what's trending, with ratings, right on the TV</sub></p>
-
-**Not in your library yet? Ask for it from the sofa.** Discover shows what's trending, popular and coming up, with ratings,
-cast and similar titles. Found something? Press **Request**, and your server fetches it and adds it to Jellyfin - no phone
-or computer needed.
-
-<table>
-  <tr>
-    <td align="center"><img src="images/discover-request.jpg" width="430" alt="The page for Severance, with a Request button"><br><b>1. Open a film or show</b> and press <b>Request</b></td>
-    <td align="center"><img src="images/discover-seasons.jpg" width="430" alt="The request box for Severance, with seasons 1 and 2 ticked"><br><b>2. Choose the seasons</b> you want</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/discover-requested.jpg" width="430" alt="The page for Severance after requesting: the button says Pending"><br><b>3. Requested:</b> your server starts looking for it</td>
-    <td align="center"><img src="images/discover-downloading.jpg" width="430" alt="The page for Severance showing Downloading 45%, 12 min left"><br><b>4. See how far it is,</b> then watch it in your library</td>
-  </tr>
-</table>
-
-- **Search** all films and shows, or browse the **Movies** and **TV Shows** tabs.
-- **Request** tab: everything that was asked for, and whether it's available yet.
-- Already have it? The button says **Go to** and opens it in your library.
-- Choose the **quality** too, if your Seerr account is allowed to.
-
-> Discover needs [Seerr](https://github.com/seerr-team/seerr) and a few other free programs on your server.
-> **[How to set it up](#discover-needs-seerr)**
 
 ## What you get
 
@@ -77,7 +50,7 @@ or computer needed.
   "In Story Order".
 - **Search**, **SyncPlay** (watch together with other Jellyfin apps), and control from Jellyfin on your phone
   (*cast* to the TV).
-- **Discover:** browse and request films and shows from the TV ([see above](#discover-find-it-request-it-watch-it)) - **needs
+- **Discover:** browse and request films and shows from the TV ([see pictures](#discover-find-it-request-it-watch-it)) - **needs
   Seerr set up first** ([how](#discover-needs-seerr)).
 - The TV remote works throughout: arrows, OK, Back, and Play / Pause / Stop / Rewind / Fast-forward.
 
@@ -175,7 +148,31 @@ Use these versions: the Games tile looks for exactly these apps.
 From then on, the Games tile takes you to Moonlight. If it says *Games needs the Moonlight app on this TV*, Moonlight isn't
 installed there yet. A network cable to the PC (and the TV, if you can) makes the picture much steadier than Wi-Fi.
 
-## Discover needs Seerr
+## Discover: find it, request it, watch it
+
+<p align="center"><img src="images/discover.jpg" width="860" alt="IvanaFin's Discover screen: Dune: Part Three across the top with its ratings and story, and a row of trending posters below"><br><sub>Discover - what's trending, with ratings, right on the TV</sub></p>
+
+**Not in your library yet? Ask for it from the sofa.** Discover shows what's trending, popular and coming up, with ratings,
+cast and similar titles. Found something? Press **Request**, and your server fetches it and adds it to Jellyfin - no phone
+or computer needed.
+
+<table>
+  <tr>
+    <td align="center"><img src="images/discover-request.jpg" width="430" alt="The page for Severance, with a Request button"><br><b>1. Open a film or show</b> and press <b>Request</b></td>
+    <td align="center"><img src="images/discover-seasons.jpg" width="430" alt="The request box for Severance, with seasons 1 and 2 ticked"><br><b>2. Choose the seasons</b> you want</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="images/discover-requested.jpg" width="430" alt="The page for Severance after requesting: the button says Pending"><br><b>3. Requested:</b> your server starts looking for it</td>
+    <td align="center"><img src="images/discover-downloading.jpg" width="430" alt="The page for Severance showing Downloading 45%, 12 min left"><br><b>4. See how far it is,</b> then watch it in your library</td>
+  </tr>
+</table>
+
+- **Search** all films and shows, or browse the **Movies** and **TV Shows** tabs.
+- **Request** tab: everything that was asked for, and whether it's available yet.
+- Already have it? The button says **Go to** and opens it in your library.
+- Choose the **quality** too, if your Seerr account is allowed to.
+
+### Discover needs Seerr
 
 Everything else works with a plain Jellyfin server, but **Discover only works if your server has
 [Seerr](https://github.com/seerr-team/seerr) set up**. Without it, the Discover button is still there, but its rows
@@ -262,6 +259,10 @@ theme in *Dashboard > General > Custom CSS*, remove it. Tested with Jellyfin 12.
    })();
    ```
 4. In Jellyfin, set **Settings > Display > Display mode** to **Desktop (Legacy)**, then reload the page (**Ctrl+F5**).
+
+The home screen picks its tiles the same way as the TV app. Games can only be played on the TV, so in a browser that tile
+just says so. To choose your own tiles, go to **Settings > Home** in Jellyfin: the library order and the *Display in My
+Media* ticks.
 
 Updates arrive by themselves within about 12 hours of a new version here (that's how long the
 [jsDelivr](https://www.jsdelivr.com) copy is kept).

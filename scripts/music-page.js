@@ -1285,7 +1285,7 @@
     return n <= 3 ? 'single' : n <= 6 ? 'ep' : null;
   }
   var dzTypes = {}, dzArtists = {}, dzSeq = 0;
-  function dzNorm(s) { return String(s || '').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/[^0-9a-zÀ-￿]/g, ''); }
+  function dzNorm(s) { return String(s || '').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/[^0-9a-z\u00c0-\uffff]/g, ''); }
   var EP_SUFFIX = /\s*-?\s*\b(EP|Single)$/i;
   function dzRelKey(t) { return dzNorm(String(t || '').replace(EP_SUFFIX, '')); }
   function dzGet(path) {
