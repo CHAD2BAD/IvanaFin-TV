@@ -27,3 +27,7 @@ on Samsung and LG.
 Home tiles, 12 December 2026 (still 1.0, all TVs): Games is now the fourth tile for new users, instead of a library named
 "Other" (that one can still be shown under Settings > Library tiles). Servers with only mixed libraries show all of them;
 Home used to be empty there. The Jellyfin web version now picks its tiles the same way.
+
+Updated 16 December 2026 (still 1.0, all TVs): film and show pages are darker behind the text when you scroll down,
+artists without a picture show a person icon instead of an empty grey circle, Discover's "Go to" button has an arrow
+instead of a Play triangle, and the audio and subtitle language lists start with the common languages.

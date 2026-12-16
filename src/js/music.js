@@ -522,7 +522,7 @@ function muAlbumCard(a) {
 }
 function muArtistCard(a) {
   const p = a.ImageTags && a.ImageTags.Primary ? muCover(a.Id, 240, a.ImageTags.Primary) : '';
-  return '<button class="fx cd ar" data-k="artist:' + a.Id + '"><span class="p"' + (p ? ' data-bg="' + esc(p) + '"' : '') + '></span><span class="o"><span>' + esc(a.Name) + '</span></span></button>';
+  return '<button class="fx cd ar" data-k="artist:' + a.Id + '"><span class="p' + (p ? '" data-bg="' + esc(p) + '"' : ' ni"') + '>' + (p ? '' : icon('person')) + '</span><span class="o"><span>' + esc(a.Name) + '</span></span></button>';
 }
 function muMixCard(m) {
   let cells = '';

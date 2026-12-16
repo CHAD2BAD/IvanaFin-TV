@@ -67,7 +67,7 @@ function muGridCard(a) {
 }
 function muGridArtist(a) {
   const tag = a.ImageTags && a.ImageTags.Primary;
-  return '<button class="fx cd ar" data-k="artist:' + a.Id + '"' + (tag ? ' data-tint="' + esc(muTint(a.Id, tag)) + '"' : '') + '><span class="p"' + (tag ? ' data-bg="' + esc(muCover(a.Id, 240, tag)) + '"' : '') + '></span>' +
+  return '<button class="fx cd ar" data-k="artist:' + a.Id + '"' + (tag ? ' data-tint="' + esc(muTint(a.Id, tag)) + '"' : '') + '><span class="p' + (tag ? '" data-bg="' + esc(muCover(a.Id, 240, tag)) + '"' : ' ni"') + '>' + (tag ? '' : icon('person')) + '</span>' +
     '<span class="ln">' + esc(a.Name) + '</span><span class="ls">Artist</span></button>';
 }
 function muGridPlaylist(a) {

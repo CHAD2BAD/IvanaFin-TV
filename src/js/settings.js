@@ -122,7 +122,11 @@ function SettingsScreen() {
   }
   async function chooseLang(title, cur) {
     if (!langs.length) { UI.toast('Couldn\'t read the languages'); return undefined; }
-    return UI.choose(title, [{ label: 'Any', value: '', on: !cur }].concat(langs.map((l) => ({ label: l.name, value: l.code, on: l.code === cur }))));
+    // the common ones first (the full list starts with "Abkhazian, Achinese, ..."), then all the rest A-Z
+    const top = ['eng', 'spa', 'fre', 'fra', 'ger', 'deu', 'ita', 'por', 'dut', 'nld', 'swe', 'nor', 'dan', 'fin', 'pol', 'rus', 'jpn', 'kor', 'chi', 'zho', 'hin', 'ara'];
+    const rank = (l) => { const i = top.indexOf(l.code); return i < 0 ? 999 : i; };
+    const first = langs.filter((l) => rank(l) < 999).sort((a, b) => rank(a) - rank(b)), rest = langs.filter((l) => rank(l) === 999);
+    return UI.choose(title, [{ label: 'Any', value: '', on: !cur }].concat(first.concat(rest).map((l) => ({ label: l.name, value: l.code, on: l.code === cur }))));
   }
   async function press(b) {
     const act = b.dataset.act;

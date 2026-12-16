@@ -78,7 +78,7 @@ function DiscoverTitleScreen(id, type) {
     const a = status();
     let h = '';
     if (a === 2 || a === 3) h += btn(isMovie ? 'none' : 'request', 'schedule', 'Pending');
-    else if (a === 4 || a === 5) h += btn('goto', 'play_arrow', 'Go to');
+    else if (a === 4 || a === 5) h += btn('goto', 'arrow_forward', 'Go to');
     else if (a === 6) h += btn('none', 'block', 'Unavailable');
     else h += btn('request', 'download', 'Request');
     const p = progress || infoProgress();
