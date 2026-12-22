@@ -17,7 +17,7 @@ There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#je
 > video player behind it; it is new, and was tested on a Fire TV Stick 4K Max and the Android TV emulator. If something doesn't work
 > on your TV, please [open an issue](../../issues).
 
-**Contents:** [What you get](#what-you-get) · [Install on Samsung](#install-on-samsung) ·
+**Contents:** [What you get](#what-you-get) · [Install with an AI assistant](#install-with-an-ai-assistant) · [Install on Samsung](#install-on-samsung) ·
 [Install on LG](#install-on-lg) · [Install on Android TV / Fire TV](#install-on-android-tv--fire-tv) · [Games needs Moonlight](#games-needs-moonlight) ·
 [Discover](#discover-find-it-request-it-watch-it) ·
 [Jellyfin web](#jellyfin-web) · [Build it yourself](#build-it-yourself)
@@ -56,10 +56,124 @@ There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#je
 
 <p align="center"><img src="images/film.jpg" width="720" alt="IvanaFin film page for The Empire Strikes Back: the poster art full screen, the title logo, year, rating and a Play button"><br><sub>A film page</sub></p>
 
+## Install with an AI assistant
+
+Using Claude Code, or another assistant that can run commands on your computer? Give it this and answer its questions:
+
+> Install IvanaFin for me from https://github.com/CHAD2BAD/IvanaFin-TV - follow "Install with an AI assistant" in the README.
+
+<details>
+<summary><b>Steps for the assistant</b></summary>
+
+**1. Ask first**
+
+- Which one: **Samsung TV**, **LG TV**, **Android TV / Google TV / Fire TV**, or **Jellyfin in a browser**? They are separate
+  installs; do only what the person asks for.
+- The TV's IP address (in the TV's network settings), or for the browser version the Jellyfin address, for example
+  `http://192.168.1.10:8096`. The computer and the TV must be on the same network.
+
+**2. Rules**
+
+- Steps marked **Person** can't be done from the computer. Say exactly what to press, then wait until they say it's done.
+- Never uninstall an app or erase its data to get past an error: that loses the person's sign-in. Show the error and ask.
+- Restarting Jellyfin stops whatever anyone is watching: ask first.
+- An API key is a password for the whole server: don't print it, and don't write it into files that stay.
+- IvanaFin has its own app id on every TV, so the official Jellyfin app can stay.
+- Discover and Games are extras with their own setup ([Discover](#discover-needs-seerr), [Games](#games-needs-moonlight)).
+  Don't set them up unless asked.
+
+**3a. Android TV / Google TV / Fire TV** - needs [`adb`](https://developer.android.com/tools/releases/platform-tools)
+
+1. **Person:** switch on Developer options - Fire TV: *Settings > My Fire TV > About*, OK on the device name 7 times. Google TV /
+   Android TV: *Settings > System > About*, OK on *Android TV OS build* 7 times. Then, in *Developer options*, switch on
+   **ADB debugging** (Fire TV) or **USB debugging** / **Wireless debugging** (the others).
+2. Download <https://github.com/CHAD2BAD/IvanaFin-TV/releases/latest/download/IvanaFin.apk>, then:
+
+   ```
+   adb connect <TV address>:5555
+   adb -s <TV address>:5555 install -r IvanaFin.apk
+   adb -s <TV address>:5555 shell am start -n com.chad2badfin.app/org.ivanafin.tv.MainActivity
+   ```
+
+   **Person:** the TV asks to allow debugging the first time; choose *Always allow*, then connect again. With *Wireless
+   debugging* the TV shows its own port and a pairing code: run `adb pair <address>:<pairing port>` first. Use `am start` as above:
+   `adb shell monkey` doesn't work on a Fire TV. If the TV is asleep, wake it with
+   `adb -s <TV address>:5555 shell input keyevent KEYCODE_WAKEUP`.
+3. **Check:** `adb -s <TV address>:5555 shell pm path com.chad2badfin.app` prints a path.
+4. When it works, suggest switching debugging off again.
+
+**3b. Samsung** - needs `apps2samsung-cli`, the command-line version of
+[Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) (Windows, macOS, Linux): the file `Apps2Samsung.Cli-<version>-<system>`
+from its [latest release](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest)
+
+1. **Person:** on the TV open **Apps**, press **1 2 3 4 5** on the remote, switch **Developer mode** on, enter the IP address of *this
+   computer* (tell them what it is), and restart the TV.
+2. Download <https://github.com/CHAD2BAD/IvanaFin-TV/releases/latest/download/IvanaFin.wgt>, then:
+
+   ```
+   apps2samsung-cli tv <TV address>
+   apps2samsung-cli install IvanaFin.wgt --tv <TV address> --launch
+   ```
+
+   The first command must say `ready`; if not, it says what is missing. **Person:** the first install on a TV opens a Samsung
+   account sign-in in the computer's browser, for the certificate that signs the app. Don't use `--allow-remove` or
+   `--remove-first`: they erase the app's data.
+3. **Check:** `apps2samsung-cli installed --tv <TV address>` lists `IvanaFinTZ.IvanaFin`.
+
+**3c. LG** - needs Node.js and LG's CLI: `npm install -g @webos-tools/cli`
+
+1. **Person:** steps 1 and 2 of [Install on LG](#install-on-lg) (LG account, the Developer Mode app, **Key Server** on). Leave that
+   screen open: it shows the passphrase.
+2. Download <https://github.com/CHAD2BAD/IvanaFin-TV/releases/latest/download/IvanaFin.ipk>, then add the TV:
+
+   ```
+   ares-setup-device --add lgtv --info "host=<TV address>" --info "port=9922" --info "username=prisoner"
+   ares-novacom --device lgtv --getkey
+   ```
+
+   The second command asks for the passphrase. **Person:** if you can't answer questions in the terminal, they run it themselves.
+3. Install and open it:
+
+   ```
+   ares-install --device lgtv IvanaFin.ipk
+   ares-launch --device lgtv org.ivanafin.app
+   ```
+4. **Check:** `ares-install --device lgtv --list` shows `org.ivanafin.app`. Tell the person that LG's Developer Mode
+   [runs out](#install-on-lg) and has to be extended. IvanaFin hasn't been tried on a real LG TV yet: say so.
+
+**3d. Jellyfin in a browser** - needs PowerShell (part of Windows; [`pwsh`](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+on macOS / Linux) and an administrator of the server. It changes Jellyfin web for everyone who uses that server: say so first.
+
+1. **Person:** in Jellyfin, **Dashboard > API Keys > +**, name it "IvanaFin", copy the key. If they have a theme in *Dashboard >
+   General > Custom CSS*, they should save a copy of it somewhere and remove it there: IvanaFin brings its own (ElegantFin).
+2. Download <https://raw.githubusercontent.com/CHAD2BAD/IvanaFin-TV/main/web/install.ps1>. Put the key in the environment variable
+   `JELLYFIN_API_KEY` for that command only, so the script asks nothing, and look first:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File install.ps1 -Server <Jellyfin address> -Check
+   powershell -ExecutionPolicy Bypass -File install.ps1 -Server <Jellyfin address>
+   ```
+
+   (`pwsh -File install.ps1 ...` on macOS / Linux.) Exit codes: **0** done, **1** failed (it says why), **2** no API key, **3** Jellyfin
+   has to restart before it can go on, **4** `-Check` found it isn't installed.
+3. On exit code **3**, ask whether Jellyfin may restart now, then run it again with `-Restart` added. In Docker, start the container
+   again if it stops instead of restarting, then run the script once more.
+4. **Person, in every browser they use:** *Settings > Display > Display mode* = **Desktop (Legacy)**, save, then reload with
+   **Ctrl+F5**. Without this IvanaFin doesn't look right, and it can't be set from the server.
+5. **Check:** `-Check` ends with exit code 0, and the person sees IvanaFin after reloading. They can now delete the API key.
+
+**4. Finish**
+
+On a TV, **Person:** open IvanaFin, type the Jellyfin address and approve the Quick Connect code in Jellyfin on a phone or computer
+(*profile > Quick Connect*; it must be switched on in *Dashboard > General*). Then report what was installed, what you checked, and
+anything that is left for them to do.
+
+</details>
+
 ## Install on Samsung
 
 Samsung only installs apps from its store, so this is installed in developer mode with
-[Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) (Windows), which signs the
+[Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) (Windows, macOS, Linux), which signs the
 app for your TV:
 
 1. Download `IvanaFin.wgt` from [Releases](../../releases).
@@ -67,6 +181,9 @@ app for your TV:
    **Developer mode** on and enter your computer's IP address, then restart the TV.
 3. Run Apps2Samsung on the computer, pick your TV and choose **Install a file...** with `IvanaFin.wgt`.
 4. Open IvanaFin on the TV and sign in to your Jellyfin server.
+
+Or from the command line, with `apps2samsung-cli` from the same releases:
+`apps2samsung-cli install IvanaFin.wgt --tv <TV address>`.
 
 IvanaFin installs next to the official Jellyfin app (it has its own app id). To update it, install a newer
 `IvanaFin.wgt` the same way.
@@ -107,6 +224,9 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
 2. Open Downloader and type `chad2bad.github.io/IvanaFin-TV/fire` - it downloads `IvanaFin.apk` from
    [Releases](../../releases).
 3. Choose **Install**, open IvanaFin and sign in to your Jellyfin server.
+
+Or from a computer, with ADB debugging switched on in the TV's *Developer options*: `adb connect <TV address>:5555`, then
+`adb install -r IvanaFin.apk`.
 
 The same file is for every device (Android 7 or newer). IvanaFin looks here for new versions and says when there is
 one; install it under **Settings > Updates** (the first time, the TV asks to allow IvanaFin to install apps).
@@ -236,6 +356,8 @@ theme in *Dashboard > General > Custom CSS*, remove it. Tested with Jellyfin 12.
 
    It asks for the API key. If the JavaScript Injector plugin isn't there yet, it installs it and asks
    to restart Jellyfin once (in Docker, start the container again if it stops instead of restarting).
+   Add `-Check` to only see what is installed. To run it without questions, put the key in the environment variable
+   `JELLYFIN_API_KEY` and add `-Restart`.
 3. Open Jellyfin in your browser, set **Settings > Display > Display mode** to **Desktop (Legacy)**, and reload the
    page (**Ctrl+F5**).
 
