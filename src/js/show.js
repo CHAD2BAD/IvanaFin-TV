@@ -112,6 +112,11 @@ function ShowScreen(id, opts) {
       (ep.Overview ? '<div class="eo">' + esc(ep.Overview) + '</div>' : '') +
       (meta.length ? '<div class="em">' + meta.join('') + '</div>' : '') + '</button>';
   }
+  // the button says which episode it plays ("Resume S1:E2") - it can be of another season than the one shown
+  function nextLabel(e) {
+    const n = e.ParentIndexNumber != null && e.IndexNumber != null ? 'S' + e.ParentIndexNumber + ':E' + e.IndexNumber : 'Episode';
+    return (resumeTicks(e) ? 'Resume ' : 'Play Next ') + n;
+  }
   const seasonEps = () => d.episodes.filter((e) => e.SeasonId === seasonId);
 
   // later: only the part on screen as the page opens (head + the first row of episodes); the other episodes,
@@ -125,7 +130,7 @@ function ShowScreen(id, opts) {
       '<div class="quick"></div>' +
       ((d.seasons.length > 1 || d.nextUp) ? '<div class="pills">' +
         (d.seasons.length > 1 ? '<button class="pill2 season"><span class="sl"></span>' + icon('arrow_drop_down') + '</button>' : '') +
-        (d.nextUp ? '<button class="pill2 next">' + icon('play_arrow') + '<span>' + (resumeTicks(d.nextUp) ? 'Resume Episode' : 'Play Next Episode') + '</span></button>' : '') + '</div>' : '') +
+        (d.nextUp ? '<button class="pill2 next">' + icon('play_arrow') + '<span>' + nextLabel(d.nextUp) + '</span></button>' : '') + '</div>' : '') +
       '</div><p class="sov"></p><div class="eps"></div><div class="swrows"></div><div class="cast"></div>';
     const cast = ((s.People || []).length ? '<section class="row"><h3>Cast &amp; Crew</h3><div class="strip">' + castOf(s.People, 40).map((p, i) =>
         '<button class="item person" data-person="' + esc(p.Id) + '" data-pname="' + esc(p.Name) + '"><div class="face"' +

@@ -130,6 +130,9 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> 10232
             else -> 0
         }
+        // OK once per press: held a little long it repeats, and the page cannot tell (e.repeat is false in the WebView) -
+        // the repeat pressed what the next page selects (a song opened paused)
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount > 0 && (e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER)) return true
         if (code == 0) return super.dispatchKeyEvent(e)
         if (!pageReady) return if (code == 10009) super.dispatchKeyEvent(e) else true
         if (code == 10009 && keyboardOpen()) {

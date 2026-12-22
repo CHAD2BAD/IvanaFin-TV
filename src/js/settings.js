@@ -55,7 +55,7 @@ function SettingsScreen() {
   let conf = null, prefs = null, cfg = null, langs = [], closed = false;
 
   const row = (act, label, value, extra) => '<button class="srow" data-act="' + act + '">' + (extra || '') + '<span class="sl">' + esc(label) + '</span>' +
-    (value != null ? '<span class="sv">' + esc(value) + '</span>' : '') + icon('chevron_right') + '</button>';
+    (value != null ? '<span class="sv">' + esc(value) + '</span>' : '') + icon(value === 'On' ? 'toggle_on' : value === 'Off' ? 'toggle_off' : 'chevron_right') + '</button>';
   const onOff = (b) => (b ? 'On' : 'Off');
   const pick = (list, v) => ((list.find((x) => x[0] === v) || list[0])[1]);
   const cp = () => (prefs && prefs.CustomPrefs) || {};

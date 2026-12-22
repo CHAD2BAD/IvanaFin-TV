@@ -197,7 +197,7 @@ function NowPlayingScreen() {
     // the page moves only for Up next and About the artist
     const H = window.innerHeight, top = $('.npq', el), first = top.style.display === 'none' ? $('.npab', el) : top;
     let t = 0;
-    if (first.contains(x)) {
+    if (first.contains(x) || $('.npab', el).contains(x)) { // (About the artist too: it was selected out of sight)
       const nr = nps.getBoundingClientRect(), b = (x.closest('.qr') || x).getBoundingClientRect();
       const y0 = b.top - nr.top, y1 = b.bottom - nr.top;
       t = ty;
@@ -270,7 +270,7 @@ function NowPlayingScreen() {
       lastKey = Date.now();
       if (el.classList.contains('ss')) { el.classList.remove('ss'); return true; } // (the first key only wakes it)
       const a = document.activeElement;
-      if (k === 'playpause' || k === 'play' || k === 'pause') { Audio2.playPause(); return true; }
+      if (Audio2.mediaKey(k)) return true;
       if (k === 'next') { Audio2.next(); return true; }
       if (k === 'prev') { Audio2.prev(); return true; }
       if (k === 'ff') { Audio2.seek(Audio2.time + 10); return true; }

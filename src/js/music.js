@@ -241,6 +241,13 @@ const Music = (() => {
         pop.length ? items({ Ids: pop.join(','), Fields: 'RunTimeTicks,ArtistItems' }).then((l) => { const by = {}; l.forEach((x) => { by[x.Id] = x; }); return pop.map((p) => by[p]).filter(Boolean); }) : [],
         items({ AlbumArtistIds: id, IncludeItemTypes: 'Audio', Recursive: true, Limit: 200, SortBy: 'ProductionYear,Album,ParentIndexNumber,IndexNumber', SortOrder: 'Descending,Ascending,Ascending,Ascending', Fields: 'RunTimeTicks,ArtistItems' })
       ]);
+      // no songs under this very name (Czarface: his songs say "Czarface & MF DOOM"): those of his albums, else those
+      // he is on - Play and Shuffle did nothing
+      if (!songs.length) {
+        const q = { IncludeItemTypes: 'Audio', Recursive: true, Limit: 200, SortBy: 'ProductionYear,Album,ParentIndexNumber,IndexNumber', SortOrder: 'Descending,Ascending,Ascending,Ascending', Fields: 'RunTimeTicks,ArtistItems' };
+        const more = await items(Object.assign(q, albs.length ? { AlbumIds: albs.map((x) => x.Id).join(',') } : { ArtistIds: id })).catch(() => []);
+        return { item: a, albums: albs, count: more.length, popular, songs: more };
+      }
       return { item: a, albums: albs, count, popular, songs };
     });
   }
@@ -346,7 +353,7 @@ function MuPage(el, pg, more) {
       if (!m || m.n >= m.items.length) { delete MU_MORE[s.dataset.more]; s.removeAttribute('data-more'); }
     }
     if (s) {
-      const pad = s.firstElementChild.offsetLeft;
+      const f0 = $('.fx', s), pad = f0 ? f0.offsetLeft : 0; // (the row's side margin: the last card was flush with the screen's edge, its ring cut)
       let sx = +(s.dataset.x || 0);
       if (x.offsetLeft + x.offsetWidth - sx > s.clientWidth - pad) sx = x.offsetLeft + x.offsetWidth - (s.clientWidth - pad);
       if (x.offsetLeft - sx < pad) sx = x.offsetLeft - pad;
@@ -490,7 +497,7 @@ function muScreen(cls) {
     onHide() { clearTimeout(preT); if (unsub) { unsub(); unsub = null; } },
     // keys every Music page knows; the page's own keys first (return true to stop here)
     keys(k) {
-      if (k === 'playpause' || k === 'play' || k === 'pause') { Audio2.playPause(); return true; }
+      if (Audio2.mediaKey(k)) return true;
       if (k === 'ff') { Audio2.seek(Audio2.time + 10); return true; }
       if (k === 'rw') { Audio2.seek(Audio2.time - 10); return true; }
       if (k === 'next') { Audio2.next(); return true; }

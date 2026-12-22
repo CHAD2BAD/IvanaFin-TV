@@ -275,7 +275,7 @@ html.nv .player video, html.nv .screen.off, html.nv .screen.pre { visibility: hi
 .search .t { width: 100%; margin-top: calc(var(--dp) * 8); font-size: calc(var(--dp) * 14); font-weight: 600; line-height: calc(var(--dp) * 18); letter-spacing: calc(var(--dp) * .25);
   text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .search .s { width: 100%; font-size: calc(var(--dp) * 12); line-height: calc(var(--dp) * 16); letter-spacing: calc(var(--dp) * .4); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.search .msg { margin: calc(var(--dp) * 24) 0 0 calc(var(--dp) * 56); font-size: calc(var(--dp) * 16); }
+.search .msg { margin: calc(var(--dp) * 24) 0 0; text-align: center; font-size: calc(var(--dp) * 16); }
 
 /* ---- Music (IvanaFin OG's music-page.js sizes) ---- */
 .mu { --mtc: #121212; --ma: #fa586a; --ma-ink: #fff; background: var(--mtc); color: #fff; transition: background-color .7s ease; }
@@ -335,7 +335,7 @@ html.nv .player video, html.nv .screen.off, html.nv .screen.pre { visibility: hi
 .mu .cd:focus .p { transform: scale(1.06); box-shadow: 0 0 0 calc(var(--dp) * 2) var(--mtc), 0 0 0 calc(var(--dp) * 4) #fff; }
 .mu .cd.on .o { color: var(--ma); }
 .mu .cd.ar .p { border-radius: 50%; }
-.mu .cd.ar .o { position: static; background: none; text-align: center; padding: calc(var(--dp) * 14) 0 0; font-weight: 500; text-shadow: none; }
+.mu .cd.ar .o { position: static; display: block; background: none; text-align: center; padding: calc(var(--dp) * 14) 0 0; font-weight: 500; text-shadow: none; }
 .mu .cd.ar .o span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Made for you: 2 x 2 covers, the name on top */
 .mu .mx .p { overflow: hidden; }
@@ -576,7 +576,7 @@ html.nv .player video, html.nv .screen.off, html.nv .screen.pre { visibility: hi
 .dsc .gw { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .dsc .gin { position: relative; will-change: transform; transition: transform .2s ease-out; padding-bottom: calc(var(--dp) * 40); }
 .dsc .grid { position: relative; display: grid; grid-template-columns: repeat(7, calc(var(--dp) * 115)); justify-content: space-between; align-items: start; row-gap: calc(var(--dp) * 20); column-gap: calc(var(--dp) * 16); padding: calc(var(--dp) * 10) calc(var(--dp) * 40) 0; }
-.dsc .grid .msg { grid-column: 1 / -1; padding: calc(var(--dp) * 20) 0; }
+.dsc .grid .msg { grid-column: 1 / -1; padding: calc(var(--dp) * 20) 0; text-align: center; }
 .dsc .sbx { display: flex; justify-content: center; padding: calc(var(--dp) * 8) calc(var(--dp) * 40) calc(var(--dp) * 10); flex: none; }
 .dsc .sbox { display: flex; align-items: center; gap: calc(var(--dp) * 8); width: calc(var(--dp) * 380); padding: 0 calc(var(--dp) * 16); height: calc(var(--dp) * 38); border-radius: 999px; border: calc(var(--dp) * 1) solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); outline: none; }
 .dsc .sbox .mi { font-size: calc(var(--dp) * 18); opacity: .7; }

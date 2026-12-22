@@ -92,6 +92,12 @@ const Audio2 = (() => {
     if (!current()) return;
     if (audio.paused) { const p = audio.play(); if (p && p.catch) p.catch(() => {}); } else audio.pause();
   }
+  // the remote's Play / Pause / Stop keys (Play only plays, Pause and Stop only pause)
+  function mediaKey(k) {
+    if (k !== 'playpause' && k !== 'play' && k !== 'pause' && k !== 'stop') return false;
+    if (k === 'playpause' || (k === 'play') === audio.paused) playPause();
+    return true;
+  }
   function seek(sec) {
     if (!current()) return;
     const d = duration();
@@ -138,7 +144,7 @@ const Audio2 = (() => {
   audio.addEventListener('error', () => { if (current()) { UI.toast('This song could not be played'); setTimeout(() => next(true), 1500); } });
 
   return {
-    on, play, next, prev, playUpNext, moveUpNext, removeUpNext, add, playPause, seek, stop, toggleShuffle, cycleRepeat, duration,
+    on, play, next, prev, playUpNext, moveUpNext, removeUpNext, add, playPause, mediaKey, seek, stop, toggleShuffle, cycleRepeat, duration,
     get track() { return current(); }, get from() { return from; }, get paused() { return audio.paused; },
     get time() { return audio.currentTime || 0; }, get shuffle() { return shuffle; }, get repeat() { return repeat; },
     get upNext() { return order.slice(pos + 1).map((i) => queue[i]); },

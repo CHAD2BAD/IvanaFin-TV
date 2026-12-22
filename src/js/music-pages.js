@@ -39,7 +39,7 @@ async function muSongMenu(t) {
   const ar = (t.ArtistItems && t.ArtistItems[0]) || (t.AlbumArtists && t.AlbumArtists[0]);
   const opts = [{ label: 'Play next', value: 'next' }, { label: 'Add to queue', value: 'queue' },
     { label: fav ? 'Remove from Liked Songs' : 'Add to Liked Songs', value: 'fav' }, { label: 'Add to playlist…', value: 'pl' }];
-  if (t.AlbumId) opts.push({ label: 'Go to album', value: 'album' });
+  if (t.AlbumId && (UI.top() || {}).albumId !== t.AlbumId) opts.push({ label: 'Go to album', value: 'album' });
   if (ar) opts.push({ label: 'Go to artist', value: 'artist' });
   const v = await UI.choose(t.Name, opts, 0);
   if (v === 'next' || v === 'queue') { Audio2.add(t, v === 'next'); UI.toast(v === 'next' ? 'Plays next' : 'Added to the queue'); }
@@ -110,6 +110,7 @@ function muPlayOrPause(key, tracks, from) {
 function AlbumScreen(id, kind) {
   kind = kind || 'album';
   const s = muScreen('malbum'), { el, pg, nav } = s, list = kind !== 'album', key = kind + ':' + (id || '');
+  s.albumId = list ? null : id; // (its songs' "..." menu: no "Go to album")
   let data = null, radio = null, name = '';
   pg.innerHTML = muTop() + '<div class="loading">' + icon(list ? 'queue_music' : 'album') + '</div>';
   nav.collect();
@@ -278,7 +279,7 @@ function MuLibraryScreen() {
     const h = mode === 'playlists' ? await Music.getHome().catch(() => null) : null;
     if (t !== token) return;
     const liked = h && h.liked ? muLikedCard(h.liked) : '';
-    pg.innerHTML = muTop() + head(items.length) +
+    pg.innerHTML = muTop() + head(items.length + (liked ? 1 : 0)) + // (Liked Songs is one of the tiles)
       (mode === 'playlists' && !items.length && !liked ? '<div class="empty">No playlists yet</div>' : '') +
       muGrid((liked ? [liked] : []).concat(items.map(mode === 'albums' ? muGridCard : mode === 'playlists' ? muGridPlaylist : muGridArtist)));
     s.marks(); s.mini();

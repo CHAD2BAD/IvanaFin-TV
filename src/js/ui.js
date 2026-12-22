@@ -177,6 +177,8 @@ const UI = (() => {
     // the remote's OK on a text box opens the TV's keyboard (Samsung does that itself - stopping the key
     // stopped the keyboard; the keyboard's Done comes back as 65376 = ok)
     if (document.activeElement && document.activeElement.tagName === 'INPUT' && e.keyCode === 13 && IS_TIZEN && !dialog) return;
+    // OK held a little long repeats: once per press, or it also pressed what the next page selects (a song opened paused)
+    if (k === 'ok' && e.repeat) { e.preventDefault(); return; }
     // (Android: OK opens the keyboard; its Done / Go comes back as OK with the keyboard still open)
     if (IS_ANDROID && document.activeElement && document.activeElement.tagName === 'INPUT' && e.keyCode === 13 && !dialog) {
       const open = IvfAndroid.keyboardOpen();
@@ -191,6 +193,10 @@ const UI = (() => {
     if (dialog) { dialog.key(k); return; }
     const scr = top();
     if (!scr) return;
+    // (Android: Back closed the keyboard, and the text field stayed selected inside its search box: Left opened the
+    // keyboard again, Right did nothing. The next key belongs to the box)
+    const f = document.activeElement;
+    if (IS_ANDROID && k !== 'ok' && f && f.tagName === 'INPUT' && f.tabIndex < 0 && !IvfAndroid.keyboardOpen()) Focus.set(f.parentElement);
     if (scr.onKey && scr.onKey(k, e || {})) return;
     if (k === 'back') { pop(); return; }
     if (k === 'up' || k === 'down' || k === 'left' || k === 'right') Focus.move(k, scr.el);

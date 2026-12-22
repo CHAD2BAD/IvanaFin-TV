@@ -31,3 +31,9 @@ Home used to be empty there. The Jellyfin web version now picks its tiles the sa
 Updated 16 December 2026 (still 1.0, all TVs): film and show pages are darker behind the text when you scroll down,
 artists without a picture show a person icon instead of an empty grey circle, Discover's "Go to" button has an arrow
 instead of a Play triangle, and the audio and subtitle language lists start with the common languages.
+
+Updated 22 December 2026 (still 1.0, all TVs): the button on a show page says which episode it plays ("Resume S1:E5").
+Music: Play and Shuffle work for artists whose songs are listed under a joint name, the remote's Stop key pauses,
+"About the artist" scrolls into view, and names and pictures at the end of a row are no longer covered or cut off.
+On / Off settings show a switch, and Search has a hint in its empty box. Android TV / Fire TV: holding OK a little long
+no longer opens a song paused, and the arrow keys leave a search box again after the keyboard closes.

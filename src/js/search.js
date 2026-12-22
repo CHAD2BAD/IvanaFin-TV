@@ -21,7 +21,7 @@ function SearchScreen() {
   const el = document.createElement('div');
   el.className = 'screen search';
   el.innerHTML = '<div class="top"><span class="mic"></span><div class="box" tabindex="0">' + icon('search') +
-    '<input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" tabindex="-1"></div>' +
+    '<input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" tabindex="-1" placeholder="Search your library"></div>' +
     '<button class="filter">' + icon('tune') + '</button></div><div class="res"><div class="inner"></div></div>';
   const input = $('input', el), box = $('.box', el), filter = $('.filter', el), inner = $('.inner', el);
   const enabled = store('ivf2-search-kinds') || {};
