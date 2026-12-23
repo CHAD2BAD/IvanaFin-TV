@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install IvanaFin on an LG TV</title>
+<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on an LG TV from a Windows PC, sign in, and choose your home screen tiles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="tv.css"></head><body>
+<header><div class="w"><div><h1>IvanaFin on an LG TV</h1>
+<p>LG's own store doesn't have IvanaFin, so you send it to the TV from a PC. Do one small step, check that you see what it says, tick it, and go to the next one.</p>
+<p>LG removes apps like this after a while, unless you press a button in time. Part 6 shows how.</p></div>
+<ul class="who"><li><b>IvanaFin</b> is the app for your TV</li><li><b>Developer Mode</b> is LG's own app that lets you install it</li><li><b>webOS Dev Manager</b> is a free program that sends it to the TV</li><li><b>An LG developer account</b> is free, and LG asks for it</li></ul></div></header>
+<div id="bar"><div><span id="count"></span><progress id="prog" value="0"></progress><a id="next" href="#part1">Next step</a></div></div>
+<div class="need"><div class="w"><h2>Before you start</h2>
+<ul><li><b>An LG smart TV with webOS.</b> IvanaFin was tested on LG's own TV simulator, <b>not yet on a real LG TV</b>. If something doesn't work, please <a href="https://github.com/CHAD2BAD/IvanaFin-TV/issues">tell us</a>.</li>
+<li><b>A Windows PC</b> for the installing. After that, IvanaFin runs on the TV by itself.</li>
+<li><b>The PC, the phone and the TV on the same home internet.</b> Not the guest Wi-Fi, and no VPN on the PC.</li>
+<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do parts 1 to 8 of <a href="./">the main guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li>
+<li><b>Pen and paper.</b></li></ul>
+<p class="links">Another TV? <a href="./">Fire TV, and setting up Jellyfin</a> · <a href="samsung.html">Samsung</a></p>
+<p><b>Good to know:</b> open this guide on the PC, so you can click the links. An <b>orange box</b> in a picture shows where to look or click. Your ticks are saved.</p></div></div>
+<main class="w">
+<section id="part1"><h2>Part 1: Get everything on the PC</h2><div data-steps="pc"></div></section>
+<section id="part2"><h2>Part 2: Switch on Developer Mode on the TV</h2><p>Now go to the TV and pick up the remote.</p><div data-steps="dev"></div></section>
+<section id="part3"><h2>Part 3: Send IvanaFin to the TV</h2><p>Go back to the PC. Leave the TV on.</p><div data-steps="put"></div></section>
+<section id="part4"><h2>Part 4: Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
+<section id="tiles"><h2>Part 5: Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
+<section id="part6"><h2>Part 6: Keep it on the TV</h2><p>LG's Developer Mode runs for 1000 hours, about 41 days. When the time is up, the TV removes IvanaFin and you have to install it again.</p><div data-steps="keep"></div></section>
+<section id="help"><h2>If something goes wrong</h2>
+<details><summary>Dev Manager can't connect to the TV</summary><p>Check that the TV is on with the Developer Mode app open, and that <b>Key Server</b> is ON: it goes off every time the TV restarts. Check the address and the passphrase, including capital letters. The PC and TV must be on the same home internet, without a VPN.</p></details>
+<details><summary>Key Server is on and it still can't connect</summary><p>On the TV open Settings, <b>General</b>, <b>User Agreements</b>, and switch the agreements off. The TV restarts. Open any app, agree again, then open Developer Mode and switch Key Server on. This has helped other people.</p></details>
+<details><summary>I can't find the Developer Mode app</summary><p>Check that the TV is connected to the internet, and search for the full name, <b>Developer Mode</b>. On some TVs you have to sign in to the store with an LG account first.</p></details>
+<details><summary>IvanaFin disappeared from the TV</summary><p>The Developer Mode time ran out, or the TV restarted ten times without internet. Do parts 2 and 3 again. Your films and your tiles are safe: they're on your Jellyfin server.</p></details>
+<details><summary>I have two LG TVs</summary><p>An LG developer account works on one TV at a time. Signing in on the second switches it off on the first. Make a second account with another email address.</p></details>
+<details><summary>How do I update IvanaFin?</summary><p>Download IvanaFin.ipk again (step 3) and do steps 14 and 15.</p></details>
+<details><summary>"No Jellyfin server found"</summary><p>Check the address for typing mistakes, and that the Jellyfin PC is on and awake. Then try <b>http://</b>, the address and <b>:8096</b> in your phone's browser. If the phone can't open it either, Windows is blocking it: on the Jellyfin PC search the Start menu for <b>Allow an app through Windows Firewall</b>, choose <b>Change settings</b>, and tick both boxes next to Jellyfin.</p></details>
+<details><summary>"Quick Connect is switched off on this server"</summary><p>In Jellyfin on the PC, open the menu, <b>Dashboard</b>, <b>General</b>. Tick <b>Enable Quick Connect on this server</b> and save.</p></details>
+<details><summary>A library isn't in Library tiles</summary><p>Check in Jellyfin that your account may see it: <b>Dashboard</b>, <b>Users</b>, your name, <b>Access</b>. Playlists and Live TV are never tiles.</p></details>
+<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="./#part3">the main guide</a> sets it up.</p></details></section>
+<p class="credit">IvanaFin and webOS Dev Manager aren't made by or connected to LG.</p>
+</main>
+<script>const GUIDE={
+ "key": "ivfLg1",
+ "find": "Press <b>Home</b> on the TV remote and find <b>IvanaFin</b> among your apps, often at the end. Open it.",
+ "steps": {
+  "pc": [
+   [
+    "Make an LG developer account",
+    "Click <a href='https://webostv.developer.lge.com'>LG's developer site</a> and choose <b>Sign In</b> at the top right. Then choose <b>Create account</b>, pick your country, agree to the terms, and fill in your email address and a password. Write both down. A normal LG account may not work before you've signed in on this site once.",
+    "LG says it sent you an email.",
+    "l_site"
+   ],
+   [
+    "Confirm your email address",
+    "Open the email from LG and click the link in it. Then sign in once on the same LG site.",
+    "You're signed in on LG's site.",
+    "l_mail"
+   ],
+   [
+    "Download IvanaFin",
+    "Click <a href='https://github.com/CHAD2BAD/IvanaFin-TV/releases/latest/download/IvanaFin.ipk'>IvanaFin for LG</a>. If the browser says the file is uncommon, choose <b>Keep</b>. Don't open the file.",
+    "<b>IvanaFin.ipk</b> in your Downloads.",
+    "l_ipk"
+   ],
+   [
+    "Download webOS Dev Manager",
+    "Click <a href='https://github.com/webosbrew/dev-manager-desktop/releases/latest'>webOS Dev Manager's download page</a> and scroll down to <b>Assets</b>. If the list is closed, click it. Click the file that ends in <b>x64_en-US.msi</b>. Your number may be higher than in the picture.",
+    "The file in your Downloads.",
+    "l_files"
+   ],
+   [
+    "Install webOS Dev Manager",
+    "Open the file you just downloaded and keep pressing <b>Next</b>. Windows may say <b>Windows protected your PC</b>, because this is a small free program it doesn't know. Click <b>More info</b>, then <b>Run anyway</b>. If Windows asks for permission, choose <b>Yes</b>.",
+    "webOS Dev Manager is in your Start menu.",
+    "l_msi,g_smart"
+   ]
+  ],
+  "dev": [
+   [
+    "Get the Developer Mode app",
+    "Press <b>Home</b> on the remote and open <b>Apps</b> (on older TVs <b>LG Content Store</b>). Search for <b>Developer Mode</b>, choose it, and press <b>Install</b>.",
+    "The app is installed.",
+    "l_search"
+   ],
+   [
+    "Sign in to it",
+    "Open <b>Developer Mode</b>. Type the email address and password from step 1.",
+    "A page called Developer Mode with switches on it.",
+    "l_login"
+   ],
+   [
+    "Switch on Dev Mode Status",
+    "Choose <b>Dev Mode Status</b> so it says <b>ON</b>. The TV restarts. That's normal.",
+    "The TV starts again.",
+    "l_dm"
+   ],
+   [
+    "Switch on Key Server",
+    "Open the <b>Developer Mode</b> app again. Check that Dev Mode Status is still ON. Then choose <b>Key Server</b> so it says <b>ON</b> too.",
+    "Both switches say ON.",
+    "l_ks"
+   ],
+   [
+    "Write down two things",
+    "Write down the <b>IP Address</b> and the <b>Passphrase</b>. The passphrase has 6 characters, and capital letters matter. Leave this page open on the TV.",
+    "Yours are different from the picture.",
+    "l_pp"
+   ]
+  ],
+  "put": [
+   [
+    "Open webOS Dev Manager",
+    "Open <b>webOS Dev Manager</b> from the Start menu on the PC. A window to add your TV opens. If it doesn't, click the <b>cog</b> at the bottom left, <b>Devices</b>, <b>Add new device…</b>. Leave <b>Use Developer Mode</b> chosen and press <b>Next</b>.",
+    "A list with four things to prepare.",
+    "l_mode"
+   ],
+   [
+    "Skip the list",
+    "You've done all of this already. Press <b>Skip</b>.",
+    "A page called Setup Device.",
+    "l_skip"
+   ],
+   [
+    "Fill in your TV",
+    "In <b>Address</b> type the IP address from step 10. In the box next to <b>Dev Mode</b> type the passphrase. Leave everything else alone and press <b>Finish</b>.",
+    "Your TV's name in Dev Manager.",
+    "l_dev"
+   ],
+   [
+    "Choose Install",
+    "On the <b>Apps</b> page, press the blue <b>Install</b> button at the top right.",
+    "A window to pick a file.",
+    "l_inst"
+   ],
+   [
+    "Pick IvanaFin",
+    "Open <b>Downloads</b>, click <b>IvanaFin.ipk</b> and press <b>Open</b>. Wait a moment.",
+    "<b>IvanaFin</b> in the list. You can press <b>Launch</b> to open it on the TV.",
+    "l_pick,l_done"
+   ]
+  ],
+  "keep": [
+   [
+    "Extend the time",
+    "Open the <b>Developer Mode</b> app on the TV and press <b>EXTEND</b>. The TV must be connected to the internet. You can also do it on the PC: in webOS Dev Manager open <b>Info</b> and press <b>Renew session</b>.",
+    "The time next to <b>Remain Session</b>. It may only change after the TV restarts.",
+    "l_ext"
+   ],
+   [
+    "Set a reminder",
+    "Put a reminder in your phone's calendar: <b>Extend IvanaFin on the TV</b>, every month. Once the time has run out, it can't be extended any more.",
+    "A reminder that repeats every month. <b>You're done!</b>",
+    ""
+   ]
+  ]
+ }
+};</script>
+<script src="tv.js"></script></body></html>

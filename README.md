@@ -14,6 +14,7 @@ There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#je
 
 **New to all this? Follow the [step-by-step guide with pictures](https://chad2bad.github.io/IvanaFin-TV/guide/).** It starts from nothing: Jellyfin on a Windows PC,
 Seerr and everything Discover needs, and then the app on a Fire TV. One small step at a time, with a picture for each.
+Other TVs have their own: **[Samsung guide](https://chad2bad.github.io/IvanaFin-TV/guide/samsung.html)** · **[LG guide](https://chad2bad.github.io/IvanaFin-TV/guide/lg.html)**.
 
 > **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
 > code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. The Android app is the same code with Android's own
@@ -175,6 +176,8 @@ anything that is left for them to do.
 
 ## Install on Samsung
 
+(With pictures: the [Samsung guide](https://chad2bad.github.io/IvanaFin-TV/guide/samsung.html).)
+
 Samsung only installs apps from its store, so this is installed in developer mode with
 [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) (Windows, macOS, Linux), which signs the
 app for your TV:
@@ -193,6 +196,8 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
 
 ## Install on LG
 
+(With pictures: the [LG guide](https://chad2bad.github.io/IvanaFin-TV/guide/lg.html).)
+
 LG only installs apps from its store, so IvanaFin is installed with LG's free **Developer Mode**:
 
 1. Make a free account on [LG's developer site](https://webostv.developer.lge.com) (top right: *Sign In* >
@@ -206,8 +211,8 @@ LG only installs apps from its store, so IvanaFin is installed with LG's free **
    **Apps > Install** with that file.
 5. Open IvanaFin from the TV's app bar and sign in to your Jellyfin server.
 
-> **Developer Mode runs out.** LG gives it 50 hours at a time; the Developer Mode app (and Dev Manager)
-> shows the time left and has an **Extend** button. If it runs out, the TV removes apps installed this way
+> **Developer Mode runs out.** LG gives it 1000 hours (about 41 days) at a time; the Developer Mode app (and Dev
+> Manager) shows the time left and has an **Extend** button. Extend it before it runs out: afterwards it can't be. If it runs out, the TV removes apps installed this way
 > and you install IvanaFin again. On a rooted TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel)
 > there is no time limit.
 

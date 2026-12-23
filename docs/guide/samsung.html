@@ -1,0 +1,140 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install IvanaFin on a Samsung TV</title>
+<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on a Samsung TV from a Windows PC, sign in, and choose your home screen tiles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="tv.css"></head><body>
+<header><div class="w"><div><h1>IvanaFin on a Samsung TV</h1>
+<p>Samsung's own store doesn't have IvanaFin, so you send it to the TV from a PC. Do one small step, check that you see what it says, tick it, and go to the next one.</p>
+<p>You do this once. The app stays on the TV.</p></div>
+<ul class="who"><li><b>IvanaFin</b> is the app for your TV</li><li><b>Apps2Samsung</b> is a free program that puts it on the TV</li><li><b>A Samsung account</b> signs the app, so your TV accepts it</li></ul></div></header>
+<div id="bar"><div><span id="count"></span><progress id="prog" value="0"></progress><a id="next" href="#part1">Next step</a></div></div>
+<div class="need"><div class="w"><h2>Before you start</h2>
+<ul><li><b>A Samsung smart TV from 2015 or newer.</b> IvanaFin is used every day on a 2024 TV. Very old models haven't been tried.</li>
+<li><b>A Windows PC</b> for the installing. After that, IvanaFin runs on the TV by itself.</li>
+<li><b>The PC, the phone and the TV on the same home internet.</b> Not the guest Wi-Fi, and no VPN on the PC.</li>
+<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do parts 1 to 8 of <a href="./">the main guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li></ul>
+<p class="links">Another TV? <a href="./">Fire TV, and setting up Jellyfin</a> · <a href="lg.html">LG</a></p>
+<p><b>Good to know:</b> open this guide on the PC, so you can click the links. An <b>orange box</b> in a picture shows where to look or click. Your ticks are saved.</p></div></div>
+<main class="w">
+<section id="part1"><h2>Part 1: Get everything on the PC</h2><div data-steps="pc"></div></section>
+<section id="part2"><h2>Part 2: Switch on Developer Mode on the TV</h2><p>This lets the TV accept an app from your PC. It changes nothing else. Pressed something wrong? Press Home and start that step again.</p><div data-steps="dev"></div></section>
+<section id="part3"><h2>Part 3: Send IvanaFin to the TV</h2><div data-steps="put"></div></section>
+<section id="part4"><h2>Part 4: Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
+<section id="tiles"><h2>Part 5: Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
+<section id="help"><h2>If something goes wrong</h2>
+<details><summary>My TV isn't in Apps2Samsung</summary><p>Check that the TV is really on, that the PC and TV are on the same home internet, and that no VPN is running on the PC. Then click the TV at the top left and choose <b>Rescan</b>. Still nothing? Choose <b>Enter IP manually…</b> and type the TV's address. On the TV it's in the network settings, under <b>Network Status</b>, <b>IP Settings</b>.</p></details>
+<details><summary>Typing 1 2 3 4 5 does nothing</summary><p>Make sure you're in <b>Apps</b> and not on the home screen. On the newest TVs, open <b>App Settings</b> inside Apps first. Type a little slower. It can also help to type the numbers with the remote in Samsung's <b>SmartThings</b> app on your phone.</p></details>
+<details><summary>It says Developer Mode points at another device</summary><p>The address in <b>Host PC IP</b> isn't this PC's address any more. Do steps 5 to 11 again with the address Apps2Samsung shows now.</p></details>
+<details><summary>It's still not ready after the restart</summary><p>The TV probably only went to sleep. Pull the plug out for two minutes, then switch the TV on.</p></details>
+<details><summary>Samsung's page says Access Denied</summary><p>Your browser blocked it. In Apps2Samsung click <b>Copy sign-in link</b> and paste it into another browser, such as Edge.</p></details>
+<details><summary>Windows won't start Apps2Samsung at all</summary><p>If there's no <b>Run anyway</b> button, Windows' <b>Smart App Control</b> is blocking it. Think before you switch that off: on many PCs it can't be switched on again without resetting Windows. The easier way is another PC, or the <a href='https://github.com/Apps2Samsung/Apps2Samsung#get-it'>Apps2Samsung app for an Android phone</a>.</p></details>
+<details><summary>How do I update IvanaFin?</summary><p>Download IvanaFin.wgt again (step 1) and do steps 12 and 13, on the same PC. You stay signed in. In Apps2Samsung, under Settings, Installing, <b>Uninstall installed version first</b> must be off, or you have to sign in again.</p></details>
+<details><summary>"No Jellyfin server found"</summary><p>Check the address for typing mistakes, and that the Jellyfin PC is on and awake. Then try <b>http://</b>, the address and <b>:8096</b> in your phone's browser. If the phone can't open it either, Windows is blocking it: on the Jellyfin PC search the Start menu for <b>Allow an app through Windows Firewall</b>, choose <b>Change settings</b>, and tick both boxes next to Jellyfin.</p></details>
+<details><summary>"Quick Connect is switched off on this server"</summary><p>In Jellyfin on the PC, open the menu, <b>Dashboard</b>, <b>General</b>. Tick <b>Enable Quick Connect on this server</b> and save.</p></details>
+<details><summary>A library isn't in Library tiles</summary><p>Check in Jellyfin that your account may see it: <b>Dashboard</b>, <b>Users</b>, your name, <b>Access</b>. Playlists and Live TV are never tiles.</p></details>
+<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="./#part3">the main guide</a> sets it up.</p></details></section>
+<p class="credit">The picture in step 12 is from <a href="https://github.com/Apps2Samsung/Apps2Samsung">Apps2Samsung</a> (GPL-3.0). IvanaFin isn't made by or connected to Samsung.</p>
+</main>
+<script>const GUIDE={
+ "key": "ivfSamsung1",
+ "find": "On the TV press <b>Home</b> and open <b>Apps</b>. IvanaFin is among your own apps, often at the end. Open it. To move it to your home screen, hold OK on it and choose <b>Add to Home</b>, if your TV has that.",
+ "steps": {
+  "pc": [
+   [
+    "Download IvanaFin",
+    "Click <a href='https://github.com/CHAD2BAD/IvanaFin-TV/releases/latest/download/IvanaFin.wgt'>IvanaFin for Samsung</a>. If the browser says the file is uncommon, choose <b>Keep</b>. Don't open the file.",
+    "<b>IvanaFin.wgt</b> in your Downloads.",
+    "s_wgt"
+   ],
+   [
+    "Download Apps2Samsung",
+    "Click <a href='https://github.com/Apps2Samsung/Apps2Samsung/releases/latest'>Apps2Samsung's download page</a> and scroll down to <b>Assets</b>. If the list is closed, click it. Click the file that ends in <b>win-x64.msi</b>. Not a file with Cli in its name. Your number may be higher than in the picture.",
+    "The file in your Downloads.",
+    "s_files"
+   ],
+   [
+    "Install Apps2Samsung",
+    "Open the file you just downloaded and keep pressing <b>Next</b>. Windows may say <b>Windows protected your PC</b>, because this is a small free program it doesn't know. Click <b>More info</b>, then <b>Run anyway</b>. If Windows asks for permission, choose <b>Yes</b>.",
+    "Apps2Samsung is in your Start menu.",
+    "s_msi,g_smart"
+   ],
+   [
+    "Have a Samsung account ready",
+    "You sign in to it once in part 3. Any Samsung account with an email address works, such as the one on your TV or phone. No account? Make a free one at <a href='https://account.samsung.com'>account.samsung.com</a>.",
+    "You know the email address and the password.",
+    "s_acc"
+   ],
+   [
+    "Let Apps2Samsung find your TV",
+    "Switch the TV on. Open <b>Apps2Samsung</b> from the Start menu on the PC. If Windows asks whether it may use your network, choose <b>Allow</b>. Wait until it shows your TV, then click <b>Fix Developer Mode</b>.",
+    "A list of five things to do. The next part goes through them one by one.",
+    "s_fix"
+   ],
+   [
+    "Write down the number",
+    "Look at number 4 in that list. Write down the <b>IP address</b> under it: that is your PC's address. Leave this window open.",
+    "Four numbers with dots between them, often starting with 192.168. Yours is different from the picture.",
+    "s_ip"
+   ]
+  ],
+  "dev": [
+   [
+    "Open Apps on the TV",
+    "Press <b>Home</b> on the TV remote and open <b>Apps</b>. On the newest TVs, also scroll down in Apps to <b>App Settings</b>.",
+    "The page with your TV's apps.",
+    "s_apps"
+   ],
+   [
+    "Type 1 2 3 4 5",
+    "Type <b>1 2 3 4 5</b> on the remote. No number buttons? Press the button marked <b>123</b> (on some remotes with coloured dots too) and choose the numbers on the TV. Nothing shows while you type.",
+    "A small window called Developer mode.",
+    "s_num"
+   ],
+   [
+    "Switch it on and enter the number",
+    "Choose <b>On</b>. In <b>Host PC IP</b> type the address you wrote down in step 6. Then choose <b>OK</b>.",
+    "A message that Developer mode is on, or that the TV has to restart.",
+    "s_dev"
+   ],
+   [
+    "Restart the TV",
+    "Hold the <b>power button</b> on the remote until the TV goes off and its logo shows. A short press isn't enough. No logo? Pull the TV's plug out for 30 seconds.",
+    "The TV starts again.",
+    "s_pow"
+   ],
+   [
+    "Check it on the PC",
+    "Look at Apps2Samsung on the PC. It checks the TV every few seconds. Close the list when it's ready.",
+    "<b>Ready for use</b> with a green dot. If not, it says what is still wrong.",
+    "s_ready"
+   ]
+  ],
+  "put": [
+   [
+    "Choose Install a file",
+    "In Apps2Samsung, click <b>Install a file…</b> at the top right.",
+    "A window to pick a file.",
+    "s_inst"
+   ],
+   [
+    "Pick IvanaFin",
+    "Open <b>Downloads</b>, click <b>IvanaFin.wgt</b> and press <b>Open</b>.",
+    "A window about the certificate, the first time only.",
+    "s_pick"
+   ],
+   [
+    "Sign in to Samsung",
+    "Click <b>Sign in with Samsung</b>. Your browser opens Samsung's own page. Sign in there, then go back to Apps2Samsung. This makes the signature your TV asks for.",
+    "The steps get ticked one by one.",
+    "s_sign"
+   ],
+   [
+    "Wait until it's done",
+    "Leave the TV on and don't close Apps2Samsung. It usually takes a minute or two.",
+    "Apps2Samsung says it's finished. IvanaFin may open on the TV by itself.",
+    "g_tvapp"
+   ]
+  ]
+ }
+};</script>
+<script src="tv.js"></script></body></html>
