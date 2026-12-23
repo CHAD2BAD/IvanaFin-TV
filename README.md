@@ -12,9 +12,10 @@ starts quickly and responds at once to the remote.
 
 There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)).
 
-**New to all this? There's a step-by-step guide with pictures for each TV:**
-**[Fire TV / Google TV](https://chad2bad.github.io/IvanaFin-TV/guide/android.html)** · **[Samsung](https://chad2bad.github.io/IvanaFin-TV/guide/samsung.html)** · **[LG](https://chad2bad.github.io/IvanaFin-TV/guide/lg.html)**.
-No Jellyfin server yet? Start with **[Set up the PC](https://chad2bad.github.io/IvanaFin-TV/guide/server.html)**: Jellyfin on a Windows PC, Seerr and everything Discover needs.
+**New to all this? There are step-by-step guides with pictures:**
+
+1. No Jellyfin server yet? Start with **[Set up the PC](https://chad2bad.github.io/IvanaFin-TV/guide/server.html)**: Jellyfin on a Windows PC, Seerr and everything Discover needs.
+2. Then the guide for your TV: **[Fire TV / Google TV](https://chad2bad.github.io/IvanaFin-TV/guide/android.html)** · **[Samsung](https://chad2bad.github.io/IvanaFin-TV/guide/samsung.html)** · **[LG](https://chad2bad.github.io/IvanaFin-TV/guide/lg.html)**.
 
 > **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
 > code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. The Android app is the same code with Android's own
