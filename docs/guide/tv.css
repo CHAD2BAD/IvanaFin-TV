@@ -11,7 +11,7 @@ header svg{width:100%;max-width:250px;justify-self:center}
 ul{padding-left:1.2em;margin:8px 0}li{margin:6px 0}
 .step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:20px 0;border-top:1px solid var(--line)}
 ol{padding-left:1.4em;margin:8px 0}.step input{appearance:none;width:44px;height:44px;margin:0;border:3px solid var(--ink);border-radius:10px;cursor:pointer}
-.step input:checked{background:var(--hot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310223a' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/80% no-repeat}
+.step input:checked{background:var(--hot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/80% no-repeat}
 input:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 .step:has(:checked) h3{opacity:.6}
 .see{background:var(--soft);border-radius:10px;padding:10px 14px}
