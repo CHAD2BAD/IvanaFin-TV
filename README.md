@@ -12,6 +12,9 @@ starts quickly and responds at once to the remote.
 
 There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)).
 
+**New to all this? Follow the [step-by-step guide with pictures](https://chad2bad.github.io/IvanaFin-TV/guide/).** It starts from nothing: Jellyfin on a Windows PC,
+Seerr and everything Discover needs, and then the app on a Fire TV. One small step at a time, with a picture for each.
+
 > **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
 > code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. The Android app is the same code with Android's own
 > video player behind it; it is new, and was tested on a Fire TV Stick 4K Max and the Android TV emulator. If something doesn't work
@@ -216,6 +219,8 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
 
 ## Install on Android TV / Fire TV
 
+(With pictures: [Part 9 of the step-by-step guide](https://chad2bad.github.io/IvanaFin-TV/guide/#part9).)
+
 1. On the TV, install **Downloader** (by AFTVnews) from its app store and allow it to install apps:
    - Fire TV: *Settings > My Fire TV > About*, press OK on the device name 7 times, then *Developer options >
      Install unknown apps* > turn on **Downloader**.
@@ -297,6 +302,8 @@ or computer needed.
 Everything else works with a plain Jellyfin server, but **Discover only works if your server has
 [Seerr](https://github.com/seerr-team/seerr) set up**. Without it, the Discover button is still there, but its rows
 say *Couldn't load this row*.
+
+**Never done this before?** The [step-by-step guide](https://chad2bad.github.io/IvanaFin-TV/guide/) shows every click with pictures.
 
 **On a Windows PC, the quick way:** with Jellyfin and [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
 installed and running, paste this into PowerShell. [`server-setup/setup.ps1`](server-setup/setup.ps1) installs and connects
