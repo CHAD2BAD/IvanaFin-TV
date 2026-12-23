@@ -297,7 +297,18 @@ or computer needed.
 Everything else works with a plain Jellyfin server, but **Discover only works if your server has
 [Seerr](https://github.com/seerr-team/seerr) set up**. Without it, the Discover button is still there, but its rows
 say *Couldn't load this row*.
-To turn it on:
+
+**On a Windows PC, the quick way:** with Jellyfin and [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+installed and running, paste this into PowerShell. [`server-setup/setup.ps1`](server-setup/setup.ps1) installs and connects
+everything below plus qBittorrent and [IvanaFin for the browser](#jellyfin-web) (add `-NoWeb` to leave that out), and writes all
+addresses, logins and API keys to *IvanaFin logins.txt* on your desktop. Afterwards you only add your indexers in Prowlarr and a
+subtitle account in Bazarr. It's meant for a new setup: if you already run these programs, use the steps below instead.
+
+```
+irm https://raw.githubusercontent.com/CHAD2BAD/IvanaFin-TV/main/server-setup/setup.ps1 -OutFile $env:TEMP\ivf-setup.ps1; powershell -ExecutionPolicy Bypass -File $env:TEMP\ivf-setup.ps1
+```
+
+**By hand:**
 
 1. Set up the download side first. All of these are needed - Discover depends on them working together:
    - [Radarr](https://github.com/Radarr/Radarr) (films) and [Sonarr](https://github.com/Sonarr/Sonarr) (shows),
