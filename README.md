@@ -12,9 +12,9 @@ starts quickly and responds at once to the remote.
 
 There is also an IvanaFin look for Jellyfin in a browser (see [Jellyfin web](#jellyfin-web)).
 
-**New to all this? Follow the [step-by-step guide with pictures](https://chad2bad.github.io/IvanaFin-TV/guide/).** It starts from nothing: Jellyfin on a Windows PC,
-Seerr and everything Discover needs, and then the app on a Fire TV. One small step at a time, with a picture for each.
-Other TVs have their own: **[Samsung guide](https://chad2bad.github.io/IvanaFin-TV/guide/samsung.html)** · **[LG guide](https://chad2bad.github.io/IvanaFin-TV/guide/lg.html)**.
+**New to all this? There's a step-by-step guide with pictures for each TV:**
+**[Fire TV / Google TV](https://chad2bad.github.io/IvanaFin-TV/guide/android.html)** · **[Samsung](https://chad2bad.github.io/IvanaFin-TV/guide/samsung.html)** · **[LG](https://chad2bad.github.io/IvanaFin-TV/guide/lg.html)**.
+No Jellyfin server yet? Start with **[Set up the PC](https://chad2bad.github.io/IvanaFin-TV/guide/server.html)**: Jellyfin on a Windows PC, Seerr and everything Discover needs.
 
 > **Status:** the Samsung app runs every day on the author's Samsung S90D (Tizen 9). The LG app is the same
 > code and has been tested on LG's webOS TV 26 simulator, not yet on a real LG TV. The Android app is the same code with Android's own
@@ -224,7 +224,7 @@ IvanaFin installs next to the official Jellyfin app (it has its own app id). To 
 
 ## Install on Android TV / Fire TV
 
-(With pictures: [Part 9 of the step-by-step guide](https://chad2bad.github.io/IvanaFin-TV/guide/#part9).)
+(With pictures: the [Fire TV / Google TV guide](https://chad2bad.github.io/IvanaFin-TV/guide/android.html).)
 
 1. On the TV, install **Downloader** (by AFTVnews) from its app store and allow it to install apps:
    - Fire TV: *Settings > My Fire TV > About*, press OK on the device name 7 times, then *Developer options >
@@ -308,7 +308,7 @@ Everything else works with a plain Jellyfin server, but **Discover only works if
 [Seerr](https://github.com/seerr-team/seerr) set up**. Without it, the Discover button is still there, but its rows
 say *Couldn't load this row*.
 
-**Never done this before?** The [step-by-step guide](https://chad2bad.github.io/IvanaFin-TV/guide/) shows every click with pictures.
+**Never done this before?** The [PC guide](https://chad2bad.github.io/IvanaFin-TV/guide/server.html) shows every click with pictures.
 
 **On a Windows PC, the quick way:** with Jellyfin and [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
 installed and running, paste this into PowerShell. [`server-setup/setup.ps1`](server-setup/setup.ps1) installs and connects

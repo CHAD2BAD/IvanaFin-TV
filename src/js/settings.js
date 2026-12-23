@@ -53,6 +53,7 @@ function SettingsScreen() {
   el.innerHTML = '<div class="list"><h1>Settings</h1><div class="body"><p class="note">Loading…</p></div></div>';
   const list = $('.list', el), body = $('.body', el), place = setList(el, list);
   let conf = null, prefs = null, cfg = null, langs = [], closed = false;
+  const onTop = () => !closed && (UI.top() || {}).el === el;
 
   const row = (act, label, value, extra) => '<button class="srow" data-act="' + act + '">' + (extra || '') + '<span class="sl">' + esc(label) + '</span>' +
     (value != null ? '<span class="sv">' + esc(value) + '</span>' : '') + icon(value === 'On' ? 'toggle_on' : value === 'Off' ? 'toggle_off' : 'chevron_right') + '</button>';
@@ -111,7 +112,7 @@ function SettingsScreen() {
     cfg = await HomeCfg.load();
     conf = cfg.conf; prefs = cfg.prefs;
     langs = await setLanguages().catch(() => []);
-    if (!closed) draw();
+    if (onTop()) draw(); // (else drawn when Back shows it again: drawing selects a row, and Library tiles on top lost its own)
   }
   // the user's Jellyfin settings: read fresh, change one thing, save
   async function saveConf(change) {
@@ -136,7 +137,7 @@ function SettingsScreen() {
       if (act === 'update') {
         const U = Native.Update;
         if (U.state === 'checking' || U.state === 'loading') return;
-        U.changed = () => { if (!closed && conf) draw(); };
+        U.changed = () => { if (conf && onTop()) draw(); };
         if (U.state !== 'new') U.check(); //
         else if (await UI.choose('IvanaFin ' + U.version, [{ label: 'Download and install', value: 1 }, { label: 'Not now', value: 0 }])) U.install();
         if (!closed) draw();

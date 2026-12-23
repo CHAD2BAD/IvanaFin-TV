@@ -30,3 +30,5 @@ header .w{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .remote{background:var(--soft);border-radius:10px;padding:16px;margin:12px 0}.remote svg{display:block;max-width:250px;margin:auto}
 @media(max-width:640px){header .w{grid-template-columns:minmax(0,1fr)}.step img,.term{width:calc(100% + 58px);max-width:none;margin-left:-58px}#bar span{font-size:15px}}
 .note{background:var(--soft);border-radius:10px;padding:14px 18px;margin:14px 0}.credit{font-size:15px;margin-top:48px}.links a{font-weight:600}
+#kind{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}#kind button{margin:0;background:var(--bg);color:var(--ink);border:2px solid var(--line)}#kind button[aria-pressed=true]{background:var(--hot);color:#10223a;border-color:var(--hot)}[hidden]{display:none!important}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}.pick a{display:block;background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:20px;text-decoration:none}.pick a:hover,.pick a:focus-visible{border-color:var(--hot)}.pick b{display:block;font:600 23px/1.2 Outfit,system-ui,sans-serif;margin-bottom:6px}

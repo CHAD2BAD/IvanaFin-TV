@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Install IvanaFin on a Samsung TV</title>
-<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on a Samsung TV from a Windows PC, sign in, and choose your home screen tiles.">
+<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on a Samsung TV sign in, and choose your home screen tiles.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
 <link rel="stylesheet" href="tv.css"></head><body>
 <header><div class="w"><div><h1>IvanaFin on a Samsung TV</h1>
@@ -12,15 +12,17 @@
 <ul><li><b>A Samsung smart TV from 2015 or newer.</b> IvanaFin is used every day on a 2024 TV. Very old models haven't been tried.</li>
 <li><b>A Windows PC</b> for the installing. After that, IvanaFin runs on the TV by itself.</li>
 <li><b>The PC, the phone and the TV on the same home internet.</b> Not the guest Wi-Fi, and no VPN on the PC.</li>
-<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do parts 1 to 8 of <a href="./">the main guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li></ul>
-<p class="links">Another TV? <a href="./">Fire TV, and setting up Jellyfin</a> · <a href="lg.html">LG</a></p>
+<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do <a href="server.html">the PC guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li></ul>
+<p class="links">Another TV? <a href="android.html">Fire TV or Google TV</a> · <a href="lg.html">LG</a></p>
+
 <p><b>Good to know:</b> open this guide on the PC, so you can click the links. An <b>orange box</b> in a picture shows where to look or click. Your ticks are saved.</p></div></div>
 <main class="w">
-<section id="part1"><h2>Part 1: Get everything on the PC</h2><div data-steps="pc"></div></section>
-<section id="part2"><h2>Part 2: Switch on Developer Mode on the TV</h2><p>This lets the TV accept an app from your PC. It changes nothing else. Pressed something wrong? Press Home and start that step again.</p><div data-steps="dev"></div></section>
-<section id="part3"><h2>Part 3: Send IvanaFin to the TV</h2><div data-steps="put"></div></section>
-<section id="part4"><h2>Part 4: Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
-<section id="tiles"><h2>Part 5: Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
+<section id="part1"><h2 data-part="Get everything on the PC">Get everything on the PC</h2><div data-steps="pc"></div></section>
+<section id="part2"><h2 data-part="Switch on Developer Mode on the TV">Switch on Developer Mode on the TV</h2><p>This lets the TV accept an app from your PC. It changes nothing else. Pressed something wrong? Press Home and start that step again.</p><div data-steps="dev"></div></section>
+<section id="part3"><h2 data-part="Send IvanaFin to the TV">Send IvanaFin to the TV</h2><div data-steps="put"></div></section>
+<section id="part4"><h2 data-part="Sign in">Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
+<section id="part5"><h2 data-part="Find something and watch it">Find something and watch it</h2><div data-steps="watch"></div></section>
+<section id="tiles"><h2 data-part="Choose your home screen tiles">Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
 <section id="help"><h2>If something goes wrong</h2>
 <details><summary>My TV isn't in Apps2Samsung</summary><p>Check that the TV is really on, that the PC and TV are on the same home internet, and that no VPN is running on the PC. Then click the TV at the top left and choose <b>Rescan</b>. Still nothing? Choose <b>Enter IP manually…</b> and type the TV's address. On the TV it's in the network settings, under <b>Network Status</b>, <b>IP Settings</b>.</p></details>
 <details><summary>Typing 1 2 3 4 5 does nothing</summary><p>Make sure you're in <b>Apps</b> and not on the home screen. On the newest TVs, open <b>App Settings</b> inside Apps first. Type a little slower. It can also help to type the numbers with the remote in Samsung's <b>SmartThings</b> app on your phone.</p></details>
@@ -32,7 +34,7 @@
 <details><summary>"No Jellyfin server found"</summary><p>Check the address for typing mistakes, and that the Jellyfin PC is on and awake. Then try <b>http://</b>, the address and <b>:8096</b> in your phone's browser. If the phone can't open it either, Windows is blocking it: on the Jellyfin PC search the Start menu for <b>Allow an app through Windows Firewall</b>, choose <b>Change settings</b>, and tick both boxes next to Jellyfin.</p></details>
 <details><summary>"Quick Connect is switched off on this server"</summary><p>In Jellyfin on the PC, open the menu, <b>Dashboard</b>, <b>General</b>. Tick <b>Enable Quick Connect on this server</b> and save.</p></details>
 <details><summary>A library isn't in Library tiles</summary><p>Check in Jellyfin that your account may see it: <b>Dashboard</b>, <b>Users</b>, your name, <b>Access</b>. Playlists and Live TV are never tiles.</p></details>
-<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="./#part3">the main guide</a> sets it up.</p></details></section>
+<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="server.html#part3">the PC guide</a> sets it up.</p></details></section>
 <p class="credit">The picture in step 12 is from <a href="https://github.com/Apps2Samsung/Apps2Samsung">Apps2Samsung</a> (GPL-3.0). IvanaFin isn't made by or connected to Samsung.</p>
 </main>
 <script>const GUIDE={

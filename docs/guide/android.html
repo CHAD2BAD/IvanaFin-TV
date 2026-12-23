@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install IvanaFin on Fire TV or Google TV</title>
+<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on Fire TV or Google TV sign in, and choose your home screen tiles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="tv.css"></head><body>
+<header><div class="w"><div><h1>IvanaFin on Fire TV or Google TV</h1>
+<p>You do all of this on the TV, with the remote. Do one small step, check that you see what it says, tick it, and go to the next one.</p>
+<p>You do this once. After that, IvanaFin tells you when there's a new version.</p></div>
+<ul class="who"><li><b>IvanaFin</b> is the app for your TV</li><li><b>Downloader</b> is a free app that fetches it</li><li><b>Your phone</b> approves the sign-in</li></ul></div></header>
+<div id="bar"><div><span id="count"></span><progress id="prog" value="0"></progress><a id="next" href="#part1">Next step</a></div></div>
+<div class="need"><div class="w"><h2>Before you start</h2>
+<ul><li><b>A Fire TV</b> with <b>Fire OS</b> 6, 7 or 8. Look on the TV under <b>Settings</b>, <b>My Fire TV</b>, <b>About</b>. Fire OS 5 is too old. If it says only <b>OS</b> with a number starting with 1, or <b>Vega</b>, it can't install this app. That includes the Fire TV Stick 4K Select and the 2026 Fire TV Stick HD.</li>
+<li><b>Or a Google TV or Android TV</b> with Android 7 or newer, such as a Google TV Streamer, a Chromecast with Google TV, an Nvidia Shield, or a Sony, TCL or Philips TV.</li>
+<li><b>The TV, your phone and the Jellyfin PC on the same home internet.</b></li>
+<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do <a href="server.html">the PC guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li></ul>
+<p class="links">Another TV? <a href="samsung.html">Samsung</a> · <a href="lg.html">LG</a></p>
+<h2 style="margin-top:22px;font-size:23px">Which one do you have?</h2><div id="kind"><button value="fire">Fire TV</button><button value="google">Google TV or Android TV</button></div><p>The steps below change to match.</p>
+<p><b>Good to know:</b> open this guide on the PC, so you can click the links. An <b>orange box</b> in a picture shows where to look or click. Your ticks are saved.</p></div></div>
+<main class="w">
+<section id="part1" data-tv="fire"><h2 data-part="Get the TV ready">Get the TV ready</h2><p>Pressed something wrong? Press Home and start that step again.</p><div class=remote><svg viewBox="0 0 250 300" role="img" aria-label="Fire TV remote: the round ring moves, the middle is OK, below it are Back, Home and Menu" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#10223a">
+<rect x="20" y="4" width="104" height="290" rx="34"/><circle cx="72" cy="78" r="40" fill="#3b4f69"/><circle cx="72" cy="78" r="20" fill="#ff7a1a"/>
+<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M44 152h-14m6-6l-6 6 6 6M64 153l8-8 8 8v8H64zM102 146h14M102 152h14M102 158h14"/></g>
+<g style="stroke:var(--ink)" stroke-width="2" fill="none"><path d="M92 78h50M106 50h36M37 166v36h105M72 168v14h70M109 143v-13h33"/></g>
+<g style="fill:var(--ink)"><text x="147" y="55">Ring: move</text><text x="147" y="83">Middle: OK</text><text x="147" y="135">Menu</text><text x="147" y="187">Home</text><text x="147" y="207">Back</text></g></svg></div><p></p><div data-steps="fire"></div></section>
+<section id="part2" data-tv="google"><h2 data-part="Get the TV ready">Get the TV ready</h2><p>Pressed something wrong? Press Home and start that step again. Menus differ a little between brands.</p><div data-steps="google"></div></section>
+<section id="part3" data-tv="fire"><h2 data-part="Install IvanaFin">Install IvanaFin</h2><div data-steps="firein"></div></section>
+<section id="part4" data-tv="google"><h2 data-part="Install IvanaFin">Install IvanaFin</h2><div data-steps="googlein"></div></section>
+<section id="part5"><h2 data-part="Sign in">Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
+<section id="part6"><h2 data-part="Find something and watch it">Find something and watch it</h2><div data-steps="watch"></div></section>
+<section id="tiles"><h2 data-part="Choose your home screen tiles">Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
+<section id="help"><h2>If something goes wrong</h2>
+<details><summary>Fire TV: I can't find Developer options</summary><p>Go back to About and press OK on the first line (your Fire TV's name) 7 times, quickly. Then press Back once and look in the My Fire TV list again.</p></details>
+<details><summary>Fire TV: Downloader isn't in the "Install unknown apps" list</summary><p>Open Downloader once, close it, and look again. Still missing? This was a Fire TV fault that Amazon started fixing in September 2026: go to My Fire TV, About, <b>Check for Updates</b>, install any update and restart the TV. If that doesn't help, in Developer options switch <b>ADB debugging</b> on and off again, then look once more.</p></details>
+<details><summary>Downloader says error 404 or "not found"</summary><p>The address was typed wrong. The capital letters matter: <b>I</b>vana<b>F</b>in-<b>TV</b>. Check the dash and the slashes too.</p></details>
+<details><summary>The TV says it isn't allowed to install unknown apps</summary><p>Go back to the step where you allow Downloader and make sure it's switched on. Then type the address again.</p></details>
+<details><summary>The code ran out</summary><p>Codes last about 9 minutes. Press Connect again for a new one.</p></details>
+<details><summary>I can't find IvanaFin later</summary><p>Open your full list of apps. IvanaFin is usually at the bottom. On a Fire TV you can press Menu on it to move it to the front. On Google TV, hold OK on it.</p></details>
+<details><summary>How do I update IvanaFin?</summary><p>IvanaFin tells you when there's a new version. In IvanaFin open <b>Settings</b>, <b>Updates</b>. The first time, the TV asks to allow IvanaFin to install apps. You stay signed in.</p></details>
+<details><summary>"No Jellyfin server found"</summary><p>Check the address for typing mistakes, and that the Jellyfin PC is on and awake. Then try <b>http://</b>, the address and <b>:8096</b> in your phone's browser. If the phone can't open it either, Windows is blocking it: on the Jellyfin PC search the Start menu for <b>Allow an app through Windows Firewall</b>, choose <b>Change settings</b>, and tick both boxes next to Jellyfin.</p></details>
+<details><summary>"Quick Connect is switched off on this server"</summary><p>In Jellyfin on the PC, open the menu, <b>Dashboard</b>, <b>General</b>. Tick <b>Enable Quick Connect on this server</b> and save.</p></details>
+<details><summary>A library isn't in Library tiles</summary><p>Check in Jellyfin that your account may see it: <b>Dashboard</b>, <b>Users</b>, your name, <b>Access</b>. Playlists and Live TV are never tiles.</p></details>
+<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="server.html#part3">the PC guide</a> sets it up.</p></details></section>
+<p class="credit">IvanaFin isn't made by or connected to Amazon or Google. PC games on the TV need Moonlight: see <a href="https://github.com/CHAD2BAD/IvanaFin-TV#games-needs-moonlight">the README</a>.</p>
+</main>
+<script>const GUIDE={
+ "key": "ivfGuide5",
+ "find": "",
+ "steps": {
+  "fire": [
+   [
+    "Search for Downloader",
+    "Downloader is a free app that fetches IvanaFin. Press the <b>Home</b> button on the remote. Press <b>up</b> to reach the row of small icons and go to the <b>magnifying glass</b>. Pick the letters one by one until <b>Downloader</b> shows up, and choose it.",
+    "An orange app called Downloader, made by AFTVnews.com.",
+    "ft_srch"
+   ],
+   [
+    "Install Downloader",
+    "Choose <b>Get</b>, or <b>Download</b>. It's free. The picture shows another app: the button looks the same.",
+    "The button changes to <b>Open app</b>. Don't open it yet.",
+    "ft_store,ft_storedl"
+   ],
+   [
+    "Open Settings on the TV",
+    "Press <b>Home</b>, then <b>up</b>. Go all the way <b>left</b> to the <b>three lines</b> and choose <b>Settings</b> in the menu that opens. On older Fire TVs there are no three lines: go all the way <b>right</b> to the <b>cog</b> instead.",
+    "A page with big square buttons.",
+    "ft_top,ft_menu"
+   ],
+   [
+    "Open My Fire TV",
+    "Choose <b>My Fire TV</b>. On some TVs it's called <b>Device &amp; Software</b>.",
+    "A list that starts with About.",
+    "ft_set"
+   ],
+   [
+    "Open About",
+    "Choose <b>About</b> and press <b>OK</b>. On the right, look under <b>Software Version</b>. It must say <b>Fire OS</b> with a 6, 7 or 8. Anything else can't install this app.",
+    "A list with your Fire TV's name on the first line, and the version on the right.",
+    "ft_my,ft_ver"
+   ],
+   [
+    "Press OK seven times",
+    "Stay on the <b>first line</b>, your Fire TV's name. Press the <b>OK</b> button (the middle of the round ring) <b>7 times quickly</b>. This unlocks a hidden menu. It doesn't change anything else.",
+    "A small message at the bottom says you're a developer.",
+    "ft_about"
+   ],
+   [
+    "Open Developer Options",
+    "Press <b>Back</b> once. Go down to <b>Developer Options</b> and press <b>OK</b>.",
+    "A short list. Leave ADB Debugging alone.",
+    "ft_dev"
+   ],
+   [
+    "Open Install unknown apps",
+    "Go down to <b>Install unknown apps</b> and press <b>OK</b>. On older Fire TVs it's called <b>Apps from Unknown Sources</b>.",
+    "A list with Downloader in it, or one on/off switch on older Fire TVs.",
+    "ft_dev2"
+   ],
+   [
+    "Allow Downloader",
+    "Go to <b>Downloader</b> and press <b>OK</b> once. If you press twice it goes off again.",
+    "<b>ON</b> under Downloader.",
+    "ft_unk"
+   ]
+  ],
+  "google": [
+   [
+    "Find Downloader in the Play Store",
+    "Downloader is a free app that fetches IvanaFin. Press <b>Home</b>, open <b>Apps</b>, and then the <b>Google Play Store</b>. Search for <b>Downloader</b>. Choose the one made by <b>AFTVnews</b> and press <b>Install</b>.",
+    "The button changes to <b>Open</b>. Don't open it yet.",
+    "a_store"
+   ],
+   [
+    "Open the TV's About page",
+    "Press <b>Home</b> and open <b>Settings</b>, the cog at the top right. Choose <b>System</b>, then <b>About</b>. On some TVs About is straight in Settings, or under <b>Device Preferences</b>.",
+    "A list with facts about your TV.",
+    "a_about"
+   ],
+   [
+    "Press OK seven times on the build",
+    "Go down to <b>Android TV OS build</b> and press <b>OK 7 times quickly</b>. On some TVs it's called <b>Build</b>. This unlocks a hidden menu. It doesn't change anything else.",
+    "A small message says you're a developer.",
+    "a_build"
+   ],
+   [
+    "Allow Downloader to install apps",
+    "Go back to <b>Settings</b>, and choose <b>Apps</b>, <b>Security &amp; restrictions</b>, <b>Unknown sources</b>. Switch on <b>Downloader</b>.",
+    "The switch next to Downloader is on.",
+    "a_unk"
+   ]
+  ],
+  "firein": [
+   [
+    "Open Downloader",
+    "Press <b>Home</b> and open <b>Downloader</b> from your apps. If it asks to use your files, choose <b>Allow</b>. If a <b>privacy message</b> appears, choose <b>Reject All</b>. Press OK on any welcome message.",
+    "An orange bar with a white address box at the top.",
+    "ft_priv,ft_box"
+   ],
+   [
+    "Type the address",
+    "Go up to the <b>white box</b> and press OK. A keyboard opens. Type this exactly:<span class=type>chad2bad.github.io/IvanaFin-TV/fire</span><b>Easier:</b> point your phone's camera at the square code beside the keyboard and type it on your phone. <b>With the remote:</b> the key marked <b>aA</b> switches to capitals, and <b>#$%</b> has the <b>/</b> and the <b>-</b>. The capital I, F, T and V matter. Then press <b>Next</b>. On some TVs it's called <b>Go</b>.",
+    "A bar fills up by itself.",
+    "ft_key"
+   ],
+   [
+    "Install it",
+    "The TV asks if you want to install IvanaFin. The writing can be very faint. Choose <b>Install</b> and wait a moment.",
+    "It says the app was installed.",
+    "ft_inst"
+   ],
+   [
+    "Tidy up and open it",
+    "Choose <b>Done</b> if you can. Downloader then shows a box: choose <b>Delete</b>, and Delete again. That removes the leftover file. The app stays. Now press <b>Home</b> and open <b>IvanaFin</b> from your apps. If you chose Open and IvanaFin is already there, that's fine too.",
+    "A black screen that asks for your Jellyfin server's address.",
+    "ft_stat"
+   ]
+  ],
+  "googlein": [
+   [
+    "Type the address in Downloader",
+    "Open <b>Downloader</b> from your apps. If it asks to use your files, choose <b>Allow</b>. Go to the <b>white box</b>, press OK, and type this exactly:<span class=type>chad2bad.github.io/IvanaFin-TV/tv</span>The capital I, F, T and V matter. Then press <b>Go</b>.",
+    "A bar fills up by itself.",
+    "ft_box"
+   ],
+   [
+    "Install IvanaFin",
+    "The TV asks if you want to install IvanaFin. Choose <b>Install</b> and wait a moment.",
+    "It says the app was installed.",
+    "ft_inst"
+   ],
+   [
+    "Delete the leftover file and open IvanaFin",
+    "Choose <b>Done</b>. Downloader then shows a box: choose <b>Delete</b>, and Delete again. The app stays. Now press <b>Home</b> and open <b>IvanaFin</b> from your apps.",
+    "A black screen that asks for your Jellyfin server's address.",
+    "ft_stat"
+   ]
+  ]
+ }
+};</script>
+<script src="tv.js"></script></body></html>

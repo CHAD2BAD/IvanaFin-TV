@@ -1,28 +1,30 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Install IvanaFin on an LG TV</title>
-<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on an LG TV from a Windows PC, sign in, and choose your home screen tiles.">
+<meta name="description" content="Step-by-step guide with pictures: install IvanaFin on an LG TV sign in, and choose your home screen tiles.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
 <link rel="stylesheet" href="tv.css"></head><body>
 <header><div class="w"><div><h1>IvanaFin on an LG TV</h1>
 <p>LG's own store doesn't have IvanaFin, so you send it to the TV from a PC. Do one small step, check that you see what it says, tick it, and go to the next one.</p>
-<p>LG removes apps like this after a while, unless you press a button in time. Part 6 shows how.</p></div>
+<p>LG removes apps like this after a while, unless you press a button in time. The last part shows how.</p></div>
 <ul class="who"><li><b>IvanaFin</b> is the app for your TV</li><li><b>Developer Mode</b> is LG's own app that lets you install it</li><li><b>webOS Dev Manager</b> is a free program that sends it to the TV</li><li><b>An LG developer account</b> is free, and LG asks for it</li></ul></div></header>
 <div id="bar"><div><span id="count"></span><progress id="prog" value="0"></progress><a id="next" href="#part1">Next step</a></div></div>
 <div class="need"><div class="w"><h2>Before you start</h2>
 <ul><li><b>An LG smart TV with webOS.</b> IvanaFin was tested on LG's own TV simulator, <b>not yet on a real LG TV</b>. If something doesn't work, please <a href="https://github.com/CHAD2BAD/IvanaFin-TV/issues">tell us</a>.</li>
 <li><b>A Windows PC</b> for the installing. After that, IvanaFin runs on the TV by itself.</li>
 <li><b>The PC, the phone and the TV on the same home internet.</b> Not the guest Wi-Fi, and no VPN on the PC.</li>
-<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do parts 1 to 8 of <a href="./">the main guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li>
+<li><b>A working Jellyfin server</b>, and its address, name and password. Don't have one? Do <a href="server.html">the PC guide</a> first, then come back here. The address is the one you wrote down in step 21 there.</li>
 <li><b>Pen and paper.</b></li></ul>
-<p class="links">Another TV? <a href="./">Fire TV, and setting up Jellyfin</a> · <a href="samsung.html">Samsung</a></p>
+<p class="links">Another TV? <a href="android.html">Fire TV or Google TV</a> · <a href="samsung.html">Samsung</a></p>
+
 <p><b>Good to know:</b> open this guide on the PC, so you can click the links. An <b>orange box</b> in a picture shows where to look or click. Your ticks are saved.</p></div></div>
 <main class="w">
-<section id="part1"><h2>Part 1: Get everything on the PC</h2><div data-steps="pc"></div></section>
-<section id="part2"><h2>Part 2: Switch on Developer Mode on the TV</h2><p>Now go to the TV and pick up the remote.</p><div data-steps="dev"></div></section>
-<section id="part3"><h2>Part 3: Send IvanaFin to the TV</h2><p>Go back to the PC. Leave the TV on.</p><div data-steps="put"></div></section>
-<section id="part4"><h2>Part 4: Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
-<section id="tiles"><h2>Part 5: Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
-<section id="part6"><h2>Part 6: Keep it on the TV</h2><p>LG's Developer Mode runs for 1000 hours, about 41 days. When the time is up, the TV removes IvanaFin and you have to install it again.</p><div data-steps="keep"></div></section>
+<section id="part1"><h2 data-part="Get everything on the PC">Get everything on the PC</h2><div data-steps="pc"></div></section>
+<section id="part2"><h2 data-part="Switch on Developer Mode on the TV">Switch on Developer Mode on the TV</h2><p>Now go to the TV and pick up the remote.</p><div data-steps="dev"></div></section>
+<section id="part3"><h2 data-part="Send IvanaFin to the TV">Send IvanaFin to the TV</h2><p>Go back to the PC. Leave the TV on.</p><div data-steps="put"></div></section>
+<section id="part4"><h2 data-part="Sign in">Sign in</h2><p>You need your phone for this part.</p><div data-steps="signin"></div></section>
+<section id="part5"><h2 data-part="Find something and watch it">Find something and watch it</h2><div data-steps="watch"></div></section>
+<section id="tiles"><h2 data-part="Choose your home screen tiles">Choose your home screen tiles</h2><p>Tiles are the big pictures on the home screen. You decide which ones are there and in what order. You can change it at any time.</p><div data-steps="tiles"></div></section>
+<section id="part7"><h2 data-part="Keep it on the TV">Keep it on the TV</h2><p>LG's Developer Mode runs for 1000 hours, about 41 days. When the time is up, the TV removes IvanaFin and you have to install it again.</p><div data-steps="keep"></div></section>
 <section id="help"><h2>If something goes wrong</h2>
 <details><summary>Dev Manager can't connect to the TV</summary><p>Check that the TV is on with the Developer Mode app open, and that <b>Key Server</b> is ON: it goes off every time the TV restarts. Check the address and the passphrase, including capital letters. The PC and TV must be on the same home internet, without a VPN.</p></details>
 <details><summary>Key Server is on and it still can't connect</summary><p>On the TV open Settings, <b>General</b>, <b>User Agreements</b>, and switch the agreements off. The TV restarts. Open any app, agree again, then open Developer Mode and switch Key Server on. This has helped other people.</p></details>
@@ -33,7 +35,7 @@
 <details><summary>"No Jellyfin server found"</summary><p>Check the address for typing mistakes, and that the Jellyfin PC is on and awake. Then try <b>http://</b>, the address and <b>:8096</b> in your phone's browser. If the phone can't open it either, Windows is blocking it: on the Jellyfin PC search the Start menu for <b>Allow an app through Windows Firewall</b>, choose <b>Change settings</b>, and tick both boxes next to Jellyfin.</p></details>
 <details><summary>"Quick Connect is switched off on this server"</summary><p>In Jellyfin on the PC, open the menu, <b>Dashboard</b>, <b>General</b>. Tick <b>Enable Quick Connect on this server</b> and save.</p></details>
 <details><summary>A library isn't in Library tiles</summary><p>Check in Jellyfin that your account may see it: <b>Dashboard</b>, <b>Users</b>, your name, <b>Access</b>. Playlists and Live TV are never tiles.</p></details>
-<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="./#part3">the main guide</a> sets it up.</p></details></section>
+<details><summary>Discover is empty or gives an error</summary><p>Discover needs Seerr. Part 3 of <a href="server.html#part3">the PC guide</a> sets it up.</p></details></section>
 <p class="credit">IvanaFin and webOS Dev Manager aren't made by or connected to LG.</p>
 </main>
 <script>const GUIDE={
